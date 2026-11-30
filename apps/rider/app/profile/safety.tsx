@@ -137,6 +137,8 @@ export default function SafetyScreen() {
           title="Verify my ride"
           subtitle="A 4-digit code your driver must enter before you board"
           subtitleLines={3}
+          checked={requirePin}
+          onPress={() => togglePin(!requirePin)}
           right={sw(requirePin, togglePin, 'Verify my ride')}
         />
         {FEATURES.map((f) => (
@@ -146,6 +148,8 @@ export default function SafetyScreen() {
             title={f.title}
             subtitle={f.detail}
             subtitleLines={3}
+            checked={((settings as any)[f.id] as boolean | undefined) ?? f.default}
+            onPress={() => toggle(f.id, !(((settings as any)[f.id] as boolean | undefined) ?? f.default))}
             right={sw(((settings as any)[f.id] as boolean | undefined) ?? f.default, (v) => toggle(f.id, v), f.title)}
           />
         ))}

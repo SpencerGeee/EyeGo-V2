@@ -3769,6 +3769,8 @@ async function getWalletTransactions(driverId, page = 1, limit = 20) {
       description: tx.description,
       balanceBeforePesewas: tx.balanceBeforePesewas,
       balanceAfterPesewas: tx.balanceAfterPesewas,
+      // Home's "Trips today" counts distinct tripIds; without it, always 0 (run 45973299381 #31).
+      tripId: tx.tripId ?? null,
       tripShortId: tx.tripId ? (shortIdByTripId.get(tx.tripId) ?? null) : null,
       createdAt: tx.createdAt.toISOString(),
     })),

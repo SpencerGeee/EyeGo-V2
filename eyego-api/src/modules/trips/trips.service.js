@@ -1179,6 +1179,10 @@ async function completeTripOnce(tripId) {
     });
 
     let totalNetEarnings = 0;
+    // What the driver earned on the trip, cash included. totalNetEarnings is
+    // only the wallet credit (cash is kept in hand), so the "you earned" alert
+    // and earnings quests read GH₵0.00 on every cash ride (run 45973299381 #36).
+    let allNetEarnings = 0;
     let totalCommission = 0;
 
     if (paidBookings.length > 0) {
@@ -1196,6 +1200,7 @@ async function completeTripOnce(tripId) {
             ? b.commissionAmountPesewas
             : percentOf(b.fareAmountPesewas, commissionRateFor(trip));
         const driverEarningsPesewas = b.fareAmountPesewas - commission;
+        allNetEarnings += driverEarningsPesewas;
         // CASH bookings already had their commission deducted at boarding
         // (or in the auto-settle step above) and the driver keeps the fare
         // cash directly — crediting the wallet with driverEarningsPesewas again
@@ -1320,7 +1325,7 @@ async function completeTripOnce(tripId) {
     }
 
     questDriverId = trip.driverId ?? null;
-    questEarningsPesewas = totalNetEarnings + totalSubsidy;
+    questEarningsPesewas = allNetEarnings + totalSubsidy;
   }, {
     /**
      * THE SETTLEMENT DOES NOT FIT IN PRISMA'S DEFAULT 20 SECONDS.

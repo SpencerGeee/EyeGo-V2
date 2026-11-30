@@ -1902,10 +1902,13 @@ async function ackOffer(tripId, driverId, offerId) {
 }
 
 /** The id of the live offer on this trip, or null (Q7). */
-async function currentOfferId(tripId) {
+async function currentOfferId(tripId, { exceptDriverId = null } = {}) {
   const state = await readState(tripId);
   if (!state || state.done || !state.currentDriverId) return null;
   if (state.expiresAtMs != null && state.expiresAtMs <= Date.now()) return null;
+  // A live offer held by the asking driver is theirs to take, whatever card
+  // they tapped (run 45973299381 #13: stale card id vs a re-offer to them -> 409).
+  if (exceptDriverId && state.currentDriverId === exceptDriverId) return null;
   return state.offerId ?? null;
 }
 

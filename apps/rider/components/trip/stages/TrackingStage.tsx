@@ -194,6 +194,13 @@ function TrackingStageImpl() {
                   <Text style={styles.fareValue}>{formatGhs(snapshot.fare.amountPesewas)}</Text>
                 </View>
               )}
+              {/* The fare moves after the quote only by waiting time at the pickup;
+                  say so, or it reads as a silent price rise (run 45973299381 #26). */}
+              {((snapshot?.fare as { waitFeePesewas?: number } | undefined)?.waitFeePesewas ?? 0) > 0 && (
+                <Text variant="bodySmall" color={colors.onSurfaceVariant}>
+                  Includes {formatGhs((snapshot!.fare as { waitFeePesewas: number }).waitFeePesewas)} waiting time at pickup
+                </Text>
+              )}
               <View style={styles.actions}>
                 <Pressable onPress={handleShare} style={styles.action} accessibilityRole="button" accessibilityLabel="Share trip">
                   <View style={styles.actionIcon}><Ionicons name="share-outline" size={22} color={colors.onSurface} /></View>

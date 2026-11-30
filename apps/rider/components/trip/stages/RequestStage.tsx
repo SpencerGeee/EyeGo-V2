@@ -625,7 +625,9 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
         // Never let the price change silently (run 45876255150 #3: 58.95 -> 58.82).
         const shownPesewas = useRideStore.getState().quotedPesewas;
         if (shownPesewas != null && shownPesewas !== quote.amountPesewas) {
-          notify('Fare updated', `Your pickup point moved since you checked, so the fare is now ${formatGhs(quote.amountPesewas)} (was ${formatGhs(shownPesewas)}). Cancel any time before a driver accepts.`, { tone: 'info', duration: 8000 });
+          // A retry after an expired search re-prices with live traffic, so the
+          // reason is not always a moved pickup (run 45973299381 #7/#26).
+          notify('Fare updated', `Prices follow live traffic and your pickup point, so this request is ${formatGhs(quote.amountPesewas)} (was ${formatGhs(shownPesewas)}). Cancel any time before a driver accepts.`, { tone: 'info', duration: 10000 });
         }
         useRideStore.getState().setRideOptions({ quotedPesewas: quote.amountPesewas });
         // The signed price IS the requested fare — the base every boost step is

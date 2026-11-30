@@ -1,3 +1,11 @@
+## RUN 45973299381 (core-ride, 2026-11-27) — fix pass 2026-11-30
+Results decrypted at eyego-testers/runs/45973299381/eyego-core-ride/results/core-ride (38 findings).
+Fixed: #26/#17 fare jump = retry re-quote w/ live traffic (+wait fee) -> rider toast wording + "Includes X waiting time" line;
+#1/#2 ListRow `checked` prop (whole-row switch, a11y role); #36 completeTrip counts cash earnings (alert + quests);
+#31 driver ledger exposes tripId (Trips today); #13 accept allowed when live re-offer is the same driver + 409 shows server msg;
+#24 sos.tsx safety defaults match settings.
+Open: #10 pill ONLINE while paused, #14 offer addresses, #18 frozen marker, #28 tip on cash, #29/#33/#35 layout, #30 receipt, minors.
+
 # State — 2026-11-22 — mobile-agent-testers setup (IN PROGRESS)
 Goal: ONE Claude agent drives 2 iOS sims (rider iPhone SE 3rd gen, driver iPhone 16 Pro) on a GitHub macos-15 runner, full functional test.
 Decisions (grilled, user-approved):

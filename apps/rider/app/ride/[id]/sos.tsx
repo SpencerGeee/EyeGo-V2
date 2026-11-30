@@ -56,8 +56,10 @@ export default function SOSScreen() {
   const alertSentRef = useRef(false);
   const [loading, setLoading] = useState(false);
   const [passengerLocation, setPassengerLocation] = useState<Location.LocationObject | null>(null);
-  const [shareTripStatus, setShareTripStatus] = useState(false);
-  const [rideCheckActive, setRideCheckActive] = useState(false);
+  // Same defaults as Settings > Safety (shareTrip/rideCheck ON): an unsaved
+  // setting read as OFF here while Settings showed ON (run 45973299381 #24).
+  const [shareTripStatus, setShareTripStatus] = useState(true);
+  const [rideCheckActive, setRideCheckActive] = useState(true);
   const [nightSafetyActive, setNightSafetyActive] = useState(false);
   /**
    * MEASURED, NOT GUESSED.
@@ -88,6 +90,7 @@ export default function SOSScreen() {
       .then((res: any) => {
         const settings = res?.data?.data?.settings;
         if (typeof settings?.rideCheck === 'boolean') setRideCheckActive(settings.rideCheck);
+        if (typeof settings?.shareTrip === 'boolean') setShareTripStatus(settings.shareTrip);
         if (typeof settings?.nightSafety === 'boolean') setNightSafetyActive(settings.nightSafety);
       })
       .catch(async () => {
@@ -99,6 +102,7 @@ export default function SOSScreen() {
           if (raw) {
             const cached = JSON.parse(raw);
             if (typeof cached?.rideCheck === 'boolean') setRideCheckActive(cached.rideCheck);
+            if (typeof cached?.shareTrip === 'boolean') setShareTripStatus(cached.shareTrip);
             if (typeof cached?.nightSafety === 'boolean') setNightSafetyActive(cached.nightSafety);
           }
         } catch {

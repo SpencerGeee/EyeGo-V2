@@ -543,8 +543,9 @@ export default function TripCompleteScreen() {
             <Text variant="bodyMedium" color={colors.warning}>{formatGhs(totalCash)}</Text>
           </View>
           <View style={styles.receiptRow}>
-            <Text variant="bodyMedium" color={colors.onSurfaceVariant}>EyeGo Commission ({Math.round(commissionRate * 100)}% of ride fare, before fees)</Text>
-            <Text variant="bodyMedium" color={colors.onSurfaceVariant}>− {formatGhs(commissionTotal)}</Text>
+            {/* Label shrinks, amount never clips (run 45973299381 #33). */}
+            <Text variant="bodyMedium" color={colors.onSurfaceVariant} style={{ flex: 1, flexShrink: 1, marginRight: 8 }}>EyeGo Commission ({Math.round(commissionRate * 100)}% of ride fare, before fees)</Text>
+            <Text variant="bodyMedium" color={colors.onSurfaceVariant} style={{ flexShrink: 0 }}>− {formatGhs(commissionTotal)}</Text>
           </View>
 
           <View style={styles.divider} />

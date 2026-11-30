@@ -1310,7 +1310,7 @@ async function acceptRide(driverId, tripId, { offerId = null, lat = null, lng = 
    * no offerId keep the previous behaviour.
    */
   if (offerId) {
-    const live = await cascade.currentOfferId(tripId).catch(() => null);
+    const live = await cascade.currentOfferId(tripId, { exceptDriverId: driverId }).catch(() => null);
     if (live && live !== offerId) {
       throw new AppError('That request has already moved on.', 409, 'OFFER_INVALID');
     }

@@ -292,7 +292,9 @@ export default function DispatchOfferSheet() {
        * looked exactly like a glitch and the offer came straight back.
        */
       if (status === 409 || status === 410) {
-        notify('This ride is no longer available', 'Another driver took it or the request ended.', { tone: 'info' });
+        // The server's 409 says which rule refused (paused, held for another
+        // driver, wallet…) — a generic line hid it (run 45973299381 #13).
+        notify('Could not take this ride', err?.response?.data?.message ?? 'Another driver took it or the request ended.', { tone: 'info', duration: 8000 });
       } else {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
         notify(

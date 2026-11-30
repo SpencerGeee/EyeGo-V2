@@ -243,6 +243,8 @@ export interface ListRowProps {
   subtitleLines?: number;
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  /** The row is an on/off switch: the whole row toggles, exposed as role=switch. */
+  checked?: boolean;
   /** Set by ListSection. */
   divider?: boolean;
 }
@@ -263,6 +265,7 @@ export function ListRow({
   subtitleLines = 2,
   accessibilityLabel,
   accessibilityHint,
+  checked,
   divider = false,
 }: ListRowProps) {
   const colors = useThemedColors();
@@ -299,7 +302,9 @@ export function ListRow({
   const label = accessibilityLabel ?? [title, subtitle, value].filter(Boolean).join(', ');
   if (!onPress) {
     return (
-      <View style={[styles.row, disabled && styles.disabled]} accessible accessibilityLabel={label}>
+      // A row holding a control must not be one a11y element, or the control
+      // inside it is unreachable (run 45973299381 #1/#2).
+      <View style={[styles.row, disabled && styles.disabled]} accessible={!right} accessibilityLabel={right ? undefined : label}>
         {inner}
       </View>
     );
@@ -314,10 +319,10 @@ export function ListRow({
       onPressOut={() => setPressed(false)}
       disabled={disabled}
       style={[styles.row, pressed && styles.rowPressed, disabled && styles.disabled]}
-      accessibilityRole="button"
+      accessibilityRole={checked === undefined ? 'button' : 'switch'}
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled }}
+      accessibilityState={checked === undefined ? { disabled } : { disabled, checked }}
     >
       {inner}
     </RNPressable>
