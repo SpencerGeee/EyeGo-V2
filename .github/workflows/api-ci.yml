@@ -39,7 +39,9 @@ jobs:
       - name: Validate Prisma schema
         run: npx prisma validate
         env:
-          DATABASE_URL: file:./dev.db
+          # validate only parses; datasource is postgresql + directUrl, so both must be set.
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
 
       - name: Run linter
         run: npm run lint --if-present
