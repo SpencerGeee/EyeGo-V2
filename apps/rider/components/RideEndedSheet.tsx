@@ -192,7 +192,9 @@ export function noticeOf(o: AwayOutcome): RideEndedNotice {
     scheduledAt: o.scheduledAt ?? null,
     ticketId: o.ticketId ?? null,
     preview: o.preview ?? null,
-    atMs: Date.now(),
+    // When it HAPPENED, not when the sheet read it — four rows stamped "now"
+    // could not be told apart (run 46397229453 #15).
+    atMs: Date.parse(o.at) || Date.now(),
     rideKey: o.tripId ?? (o.intentId ? `intent:${o.intentId}` : null),
   };
 }
@@ -272,8 +274,8 @@ function DigestSheet({ list, onDone }: { list: RideEndedNotice[]; onDone: () => 
         icon: c.icon,
         tone: c.tone,
         title: c.title,
-        // The place tells two "seat hold ran out" rows apart at a glance.
-        body: n.destinationLabel ?? c.body,
+        // Place + time tell two same-kind rows apart at a glance.
+        body: `${n.destinationLabel ?? c.body} · ${shortDateTime(n.atMs)}`,
         onPress: () => { onDone(); openNotice(n); },
       };
     });

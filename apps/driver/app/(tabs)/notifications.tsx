@@ -44,6 +44,9 @@ const OUTCOME_TYPE: Record<string, NotificationType> = {
   PAYOUT_COMPLETED: 'PAYMENT_CONFIRMED',
   PAYOUT_FAILED: 'PAYMENT_CONFIRMED',
   CANCELLATION_FEE_EARNED: 'PAYMENT_CONFIRMED',
+  // Dispatch facts belong under Dispatch, not System.
+  REQUESTS_AUTO_PAUSED: 'TRIP_ASSIGNED',
+  OFFER_MISSED: 'TRIP_ASSIGNED',
 };
 
 function formatTimestamp(iso: string) {

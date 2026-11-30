@@ -218,7 +218,7 @@ export function SearchingPanel({
   const headline =
     status === 'matched' ? 'Driver found'
     : status === 'error' ? "We couldn't send that"
-    : status === 'timeout' ? 'No drivers free right now'
+    : status === 'timeout' ? 'No driver found'
     : status === 'sending' ? 'Sending your request'
     : 'Finding your driver';
 
@@ -234,10 +234,9 @@ export function SearchingPanel({
     if (status === 'matched') return 'Taking you to your trip…';
     if (status === 'error') return errorReason ?? 'Please try again in a moment.';
     if (status === 'timeout') {
-      // "Drivers near Osu are all busy" — the place makes it a fact about the
-      // area, not a verdict on the app.
-      const area = originText?.split(',')[0]?.trim();
-      return `${area ? `Drivers near ${area} are busy` : 'Drivers are busy'} — you weren't charged.`;
+      // Not "drivers are busy": the search cannot know that — an idle driver
+      // who let the offer lapse ends the same way (run 46397229453 #7).
+      return "No driver accepted in time — you weren't charged.";
     }
     /*
      * ONE SHORT LINE PER BEAT ("the card seems busy — a lot of wording, it can
@@ -324,7 +323,7 @@ export function SearchingPanel({
             key={`${status}|${offerPending ? attempt.attempt : 0}|${waiting}|${radiusKm ?? ''}`}
             entering={FadeIn.duration(240).reduceMotion(ReduceMotion.System)}
           >
-            <Text style={styles2.substatus} numberOfLines={1}>
+            <Text style={styles2.substatus} numberOfLines={2}>
               {substatus}
             </Text>
           </Animated.View>

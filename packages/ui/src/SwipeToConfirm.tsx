@@ -254,11 +254,21 @@ export function SwipeToConfirm({
         // A short track has no room for the chevrons AND the words — keep the words.
         setRoomy(e.nativeEvent.layout.width - thumbSize >= 230);
       }}
+      // `accessible` makes the TRACK the element. Without it iOS exposed only the
+      // inner label (115x20, right of the thumb): VoiceOver could not confirm
+      // and a swipe across that frame missed the thumb (run 46397229453).
+      accessible
       accessibilityRole="button"
       testID={testID}
       accessibilityLabel={label}
       accessibilityHint="Swipe right to confirm"
       accessibilityState={{ disabled: locked }}
+      accessibilityActions={[{ name: 'activate' }]}
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName !== 'activate' || locked || committed.value) return;
+        committed.value = true;
+        fire();
+      }}
     >
       <Animated.View
         pointerEvents="none"

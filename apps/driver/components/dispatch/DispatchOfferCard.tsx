@@ -635,7 +635,7 @@ export function DispatchOfferCard({
                     {earnings != null && offer.farePesewas != null && offer.farePesewas > earnings ? (
                       // A commission split is a thing a driver wants to see BEFORE they swipe.
                       <Text style={[styles.detail, { color: colors.onSurfaceVariant }]}>
-                        Your share: {Math.round((earnings / offer.farePesewas) * 100)}% of {formatGhs(offer.farePesewas)}
+                        Rider pays {formatGhs(offer.farePesewas)} · EyeGo fee {formatGhs(offer.farePesewas - earnings)}
                         {boost ? ` · the ${formatGhs(boost)} boost is 100% yours` : ''}
                       </Text>
                     ) : null}
@@ -669,11 +669,11 @@ export function DispatchOfferCard({
                       seconds. Same ring, whichever clock this card is on. */}
                   <Text style={[styles.timerDigits, isSheet && styles.timerDigitsSheet, { color: accent }]}>
                     {secondsLeft >= 100
-                      ? `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`
+                      ? String(Math.ceil(secondsLeft / 60)) // "12:21" read as a clock time (run 46397229453 #9)
                       : String(Math.max(0, secondsLeft)).padStart(2, '0')}
                   </Text>
                   <Text variant="caption" color={colors.onSurfaceVariant} style={{ marginTop: -2 }}>
-                    {secondsLeft >= 100 ? 'left' : 'sec'}
+                    {secondsLeft >= 100 ? 'min left' : 'sec'}
                   </Text>
                 </CountdownRing>
               ) : (
@@ -852,7 +852,7 @@ export function DispatchOfferCard({
                 {earnings != null && offer.farePesewas != null && offer.farePesewas > earnings ? (
                   // A commission split is a thing a driver wants to see BEFORE they swipe.
                   <Text style={[styles.detail, { color: colors.onSurfaceVariant }]}>
-                    Your share: {Math.round((earnings / offer.farePesewas) * 100)}% of {formatGhs(offer.farePesewas)}
+                    Rider pays {formatGhs(offer.farePesewas)} · EyeGo fee {formatGhs(offer.farePesewas - earnings)}
                     {boost ? ` · the ${formatGhs(boost)} boost is 100% yours` : ''}
                   </Text>
                 ) : null}
@@ -1033,7 +1033,7 @@ export function DispatchOfferCard({
                 {earnings != null && offer.farePesewas != null && offer.farePesewas > earnings ? (
                   // A commission split is a thing a driver wants to see BEFORE they swipe.
                   <Text style={[styles.detail, { color: colors.onSurfaceVariant }]}>
-                    Your share: {Math.round((earnings / offer.farePesewas) * 100)}% of {formatGhs(offer.farePesewas)}
+                    Rider pays {formatGhs(offer.farePesewas)} · EyeGo fee {formatGhs(offer.farePesewas - earnings)}
                     {boost ? ` · the ${formatGhs(boost)} boost is 100% yours` : ''}
                   </Text>
                 ) : null}
@@ -1067,11 +1067,11 @@ export function DispatchOfferCard({
                   seconds. Same ring, whichever clock this card is on. */}
               <Text style={[styles.timerDigits, isSheet && styles.timerDigitsSheet, { color: accent }]}>
                 {secondsLeft >= 100
-                  ? `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`
+                  ? String(Math.ceil(secondsLeft / 60)) // "12:21" read as a clock time (run 46397229453 #9)
                   : String(Math.max(0, secondsLeft)).padStart(2, '0')}
               </Text>
               <Text variant="caption" color={colors.onSurfaceVariant} style={{ marginTop: -2 }}>
-                {secondsLeft >= 100 ? 'left' : 'sec'}
+                {secondsLeft >= 100 ? 'min left' : 'sec'}
               </Text>
             </CountdownRing>
           ) : (

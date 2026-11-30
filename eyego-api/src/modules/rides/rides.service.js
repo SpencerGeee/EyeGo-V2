@@ -11,7 +11,7 @@ const fareQuote = require('../../services/fare-quote.service');
 const boardingPin = require('../../services/boarding-pin.service');
 const scheduledTasks = require('../../services/scheduled-task.service');
 const supply = require('../../services/supply-index.service');
-const { isDriverAvailable } = require('../../services/driver-availability');
+const { isDriverAvailable, explainIneligible } = require('../../services/driver-availability');
 const routeGeometry = require('../../services/route-geometry.service');
 const { effectivePickup } = routeGeometry;
 const { haversineMeters } = require('../../utils/geo');
@@ -1246,6 +1246,17 @@ async function cancelRide(userId, tripId, reason = null) {
  */
 async function acceptRide(driverId, tripId, { offerId = null, lat = null, lng = null } = {}) {
   if (!(await isDriverAvailable(prisma, driverId))) {
+    // Say WHICH rule refused. Every refusal read "Finish your current trip",
+    // including a paused or offline driver with no trip at all (run 46397229453 #6).
+    const [why] = await explainIneligible(prisma, [driverId]).catch(() => []);
+    const reason = why?.reason ?? 'BUSY';
+    if (reason === 'REQUESTS_PAUSED') {
+      throw new AppError('Your requests are paused. Resume them on Home to take rides.', 409, 'REQUESTS_PAUSED');
+    }
+    if (reason === 'OFFLINE') throw new AppError('Go online to take rides.', 409, 'DRIVER_OFFLINE');
+    if (reason.startsWith('NOT_ACTIVE')) {
+      throw new AppError('Your account is not approved for rides yet.', 403, 'DRIVER_NOT_ACTIVE');
+    }
     throw new AppError('Finish your current trip before accepting another.', 409, 'DRIVER_BUSY');
   }
 
@@ -1717,7 +1728,7 @@ async function getDriverState(driverId) {
   const [driver, trip, offer, pendingRequests] = await Promise.all([
     prisma.driver.findUnique({
       where: { id: driverId },
-      select: { id: true, name: true, status: true, isOnline: true, currentLat: true, currentLng: true, walletBalancePesewas: true },
+      select: { id: true, name: true, status: true, isOnline: true, requestsPaused: true, currentLat: true, currentLng: true, walletBalancePesewas: true },
     }),
     findActiveTripForDriver(driverId),
     // "Is anyone waiting on me right now?" An offer is pushed over a socket
@@ -1747,6 +1758,7 @@ async function getDriverState(driverId) {
       name: driver.name,
       status: driver.status,
       isOnline: driver.isOnline,
+      requestsPaused: driver.requestsPaused,
       lat: driver.currentLat,
       lng: driver.currentLng,
       walletBalancePesewas: driver.walletBalancePesewas,
@@ -1758,7 +1770,9 @@ async function getDriverState(driverId) {
     // Same rule for the list — but it is a LIST, not a modal, so it is only
     // suppressed from the offer card's point of view. The alerts screen still
     // asks for it separately.
-    pendingRequests: trip ? [] : pendingRequests,
+    // And while paused: "Requests are paused" over "1 open to claim" whose
+    // slider could only be refused (run 46397229453 #6).
+    pendingRequests: trip || driver.requestsPaused ? [] : pendingRequests,
     serverNowMs: Date.now(),
   };
 }

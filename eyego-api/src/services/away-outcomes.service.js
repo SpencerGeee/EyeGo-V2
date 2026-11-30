@@ -129,13 +129,15 @@ async function forRider(userId, sinceMs, { days } = {}) {
       orderBy: { updatedAt: 'desc' },
       take: days ? 50 : TAKE,
     }),
-    // An on-demand request that ended before any booking existed.
+    // An on-demand request that found nobody. NOT filtered to "no booking":
+    // a cash request has its booking from the start, so that filter sent every
+    // expiry down the booking path as "Your seat hold ran out" (run 46397229453
+    // #15). The requestIds skip below keeps it to one row.
     prisma.trip.findMany({
       where: {
         requesterId: userId,
         updatedAt: { gte: since },
         status: { in: ['NO_DRIVERS_FOUND', 'EXPIRED'] },
-        bookings: { none: { userId } },
       },
       select: { id: true, status: true, updatedAt: true, dropoffAddress: true },
       orderBy: { updatedAt: 'desc' },
@@ -349,6 +351,24 @@ async function forDriver(driverId, sinceMs, { days } = {}) {
   }
   for (const r of reports) {
     items.push({ key: `REPORT_RESOLVED:${r.id}`, kind: 'REPORT_RESOLVED', at: r.resolvedAt, tripId: r.tripId, reason: r.type });
+  }
+  // The driver's own dispatch facts. The auto-pause was a push and nothing
+  // else, so a phone without notifications never learned why requests stopped
+  // or which offers lapsed (run 46397229453 #10).
+  const dispatchFacts = await prisma.analyticsEvent.findMany({
+    where: { driverId, type: { in: ['DRIVER_AUTO_PAUSED', 'OFFER_MISSED'] }, at: { gte: since } },
+    select: { id: true, type: true, at: true, tripId: true, meta: true },
+    orderBy: { at: 'desc' },
+    take: 15,
+  });
+  for (const f of dispatchFacts) {
+    if (f.type === 'DRIVER_AUTO_PAUSED') {
+      let missed = null;
+      try { missed = JSON.parse(f.meta ?? '{}').missed ?? null; } catch { /* meta is advisory */ }
+      items.push({ key: `REQUESTS_AUTO_PAUSED:${f.id}`, kind: 'REQUESTS_AUTO_PAUSED', at: f.at, missed });
+    } else {
+      items.push({ key: `OFFER_MISSED:${f.id}`, kind: 'OFFER_MISSED', at: f.at, tripId: f.tripId ?? null });
+    }
   }
   return sortNewestFirst(items);
 }

@@ -185,7 +185,26 @@ function TripItem({ booking, colors, styles }: { booking: any; colors: Colors; s
         };
         const dead = DEAD[booking.status];
         if (dead) {
-          notify(dead.title, `${origin} → ${destination} — ${dead.body}`);
+          // A request nobody took can be asked again — through Review, so the
+          // rider sees today's price before anything is booked (run 46397229453 #16).
+          const t: any = booking.trip;
+          const canRebook =
+            (booking.status === 'EXPIRED' || booking.status === 'NO_DRIVERS_FOUND') &&
+            t?.pickupLat != null && t?.pickupLng != null && t?.dropoffLat != null && t?.dropoffLng != null;
+          notify(dead.title, `${origin} → ${destination} — ${dead.body}`, {
+            duration: 8000,
+            action: canRebook
+              ? {
+                  label: 'Rebook',
+                  onPress: () => {
+                    const ride = useRideStore.getState();
+                    ride.setOrigin({ latitude: t.pickupLat, longitude: t.pickupLng, address: origin });
+                    ride.setDestination({ latitude: t.dropoffLat, longitude: t.dropoffLng, address: destination });
+                    goDeeper('/trip?stage=configure' as any);
+                  },
+                }
+              : null,
+          });
           return;
         }
         // An orphaned booking row with no trip FK is the other way this screen
@@ -207,7 +226,7 @@ function TripItem({ booking, colors, styles }: { booking: any; colors: Colors; s
         <Ionicons name="car-outline" size={18} color={statusColor} />
       </View>
       <View style={styles.itemBody}>
-        <Text style={styles.itemTitle} numberOfLines={1}>
+        <Text style={styles.itemTitle} numberOfLines={2}>
           {origin} → {destination}
         </Text>
         <Text style={styles.itemMeta}>

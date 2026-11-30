@@ -44,6 +44,9 @@ const EVENT = {
   NO_DRIVERS: 'RIDE_NO_DRIVERS',
   DRIVER_ONLINE: 'DRIVER_ONLINE',
   DRIVER_OFFLINE: 'DRIVER_OFFLINE',
+  // The driver's own dispatch history, read back by their Alerts inbox.
+  OFFER_MISSED: 'OFFER_MISSED',
+  DRIVER_AUTO_PAUSED: 'DRIVER_AUTO_PAUSED',
 };
 
 const EVENT_TYPES = Object.values(EVENT);

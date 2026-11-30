@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { notify } from '@eyego/ui';
 import {
   getDriverSocket,
   connectDriverSocket,
@@ -589,6 +590,23 @@ export const useDriverTripStore = create<DriverTripState>((set, get) => ({
         void dismissOfferNotification(revokedId);
 
         const gone = reason === 'CANCELLED' || reason === 'TAKEN' || reason === 'DECLINED';
+        /**
+         * SAY SO when the card on screen is the one that died. It used to just
+         * vanish (or, mid-swipe, the slider did nothing) and the driver could not
+         * tell "expired" from "the app ignored me" (run 46397229453 #5). Not for
+         * DECLINED: the driver passed, they know.
+         */
+        if (get().offer?.tripId === revokedId && reason !== 'DECLINED') {
+          notify(
+            reason === 'TAKEN' ? 'Another driver took this ride'
+              : reason === 'CANCELLED' ? 'The rider cancelled this request'
+              : 'This offer expired',
+            reason === 'TIMEOUT' || reason === 'UNDELIVERED'
+              ? 'It has moved on to another driver. Stay online for the next one.'
+              : 'Stay online for the next one.',
+            { tone: 'info' },
+          );
+        }
         set((s) => ({
           offer: s.offer?.tripId === revokedId ? null : s.offer,
           pendingRequests: gone

@@ -340,7 +340,13 @@ function TripMapImpl() {
   const { height: screenHeight, width: screenWidth } = useWindowDimensions();
 
   const stage = useTripFlow((s) => s.stage);
-  const searchPlace = useTripFlow((s) => s.searchPlace);
+  // The destination, wherever it was written. Only the where-to search writes
+  // `searchPlace`; a Recent/Home/Work shortcut writes the RIDE store alone, so
+  // Choose/Review drew no drop-off pin, no route and framed one point at max
+  // zoom (run 46397229453 #4) — the pickupCoord bug below, for the other end.
+  const flowSearchPlace = useTripFlow((s) => s.searchPlace);
+  const rideDestination = useRideStore((s) => s.destination);
+  const searchPlace = flowSearchPlace ?? rideDestination;
   const nearbyDrivers = useTripFlow((s) => s.nearbyDrivers);
   const dispatchOffer = useTripFlow((s) => s.dispatchOffer);
   /**

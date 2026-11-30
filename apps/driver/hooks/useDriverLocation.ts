@@ -3,7 +3,25 @@ import { Platform, AppState, AppStateStatus } from 'react-native';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { driverSocketEvents, driverApi } from '@eyego/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useDriverStore } from '../stores/driver.store';
+
+/**
+ * A POSITION IS ONLY SENT BY A DRIVER WHO IS ON DUTY.
+ *
+ * Every ping resurrects presence server-side (driver.socket "resumed online
+ * after a presence drop"). The background task iOS relaunches after a kill kept
+ * pinging for a driver whose app said OFFLINE — or who had signed out — so the
+ * server dispatched to a phone showing "Offline" (run 46397229453 #17).
+ * Online or mid-trip, nothing else.
+ */
+function onDuty(): boolean {
+  const s = useDriverStore.getState();
+  return s.isLoggedIn && (s.isOnline || !!s.activeTripId);
+}
+function emitOnDuty(fix: Parameters<typeof driverSocketEvents.emitLocation>[0]): void {
+  if (onDuty()) driverSocketEvents.emitLocation(fix);
+}
 
 interface Coords {
   latitude: number;
@@ -72,6 +90,13 @@ if (!TaskManager.isTaskDefined(DRIVER_LOCATION_TASK)) {
       mocked: mockedProvider,
     };
     lastReportedFix = fix;
+    // A headless relaunch can run before the store hydrates: ask storage too
+    // (sign-out removes both keys, so a signed-out phone stays silent).
+    const [onlineKey, tripKey] = await Promise.all([
+      AsyncStorage.getItem('eyego_driver_is_online').catch(() => null),
+      AsyncStorage.getItem('eyego_driver_active_trip_id').catch(() => null),
+    ]);
+    if (!onDuty() && onlineKey !== 'true' && !tripKey) return;
     try {
       driverSocketEvents.emitLocation(fix);
     } catch (e) {
@@ -253,7 +278,7 @@ async function beatPresenceOverHttp(): Promise<PresenceBeatResult> {
 export function beatPresenceNow(): Promise<PresenceBeatResult> {
   const beat = beatPresenceOverHttp();
   try {
-    if (lastReportedFix) driverSocketEvents.emitLocation(lastReportedFix);
+    if (lastReportedFix) emitOnDuty(lastReportedFix);
   } catch {
     // Socket not up yet; the HTTP beat above already did the important half.
   }
@@ -268,7 +293,7 @@ function acquireHeartbeat() {
   heartbeatTimer = setInterval(() => {
     if (!lastReportedFix) return;
     try {
-      driverSocketEvents.emitLocation(lastReportedFix);
+      emitOnDuty(lastReportedFix);
     } catch {
       // Socket down. The next beat retries; there is nothing to queue, because
       // a stale position delivered late is worse than none at all.
@@ -364,7 +389,7 @@ function reportFix(pos: Location.LocationObject, heading: number) {
   // Held for the heartbeat and the socket's reconnect re-emit — see above.
   lastReportedFix = fix;
   try {
-    driverSocketEvents.emitLocation(fix);
+    emitOnDuty(fix);
   } catch (e) {
     console.warn('[DriverLocation] Foreground emitLocation failed:', e);
   }

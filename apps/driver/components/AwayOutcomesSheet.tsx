@@ -40,7 +40,8 @@ export type Present = {
 const seenKey = () => `eyego.driver.awaySeen.v1:${useDriverStore.getState().driver?.id ?? 'anon'}`;
 const MIN_GAP_MS = 30_000;
 /** Inbox-only: the driver did these themselves. */
-const NOT_FOR_SHEET = new Set(['TRIP_COMPLETED']);
+// A single lapsed offer is inbox history; the pause it can lead to is news.
+const NOT_FOR_SHEET = new Set(['TRIP_COMPLETED', 'OFFER_MISSED']);
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const docName = (t?: string) => (t ? t.toLowerCase().replace(/_/g, ' ') : 'document');
 const toWhere = (o: AwayOutcome) => (o.destination ? ` to ${o.destination}` : '');
@@ -160,6 +161,20 @@ export function present(o: AwayOutcome): Present | null {
         icon: 'chatbubbles-outline', tone: 'neutral', title: 'Support replied',
         body: o.preview ?? 'There’s a new reply on your support request.',
         cta: 'Read reply', go: `/(profile)/help${o.ticketId ? `?ticket=${o.ticketId}` : ''}`,
+      };
+    case 'REQUESTS_AUTO_PAUSED': {
+      const n = (o as { missed?: number | null }).missed;
+      return {
+        icon: 'pause-circle-outline', tone: 'bad', title: 'Requests paused',
+        body: `${n ? `You missed ${n} requests in a row` : 'Several requests went unanswered'}, so new ones were paused. Resume from Home when you’re ready.`,
+        cta: 'Go to Home', go: '/(tabs)/home',
+      };
+    }
+    case 'OFFER_MISSED':
+      return {
+        icon: 'time-outline', tone: 'neutral', title: 'Missed a ride request',
+        body: 'The offer timed out before it was answered, so it went to another driver.',
+        cta: 'Done', go: '/(tabs)/home',
       };
     case 'REPORT_RESOLVED':
       return {

@@ -123,7 +123,10 @@ export default function AuthLayout() {
   const sheetStyle = useAnimatedStyle(() => {
     const k = interpolate(arrive.value, [0.25, 0.75], [0, 1], Extrapolation.CLAMP);
     const rest = H - visible.value * H;
-    const lifted = Math.max(insets.top + 64, rest - Math.abs(kb.height.value));
+    // 64 pt keeps the wordmark clear, but on a 667 pt SE that clamp left the
+    // Continue button under the keyboard (run 46397229453 #2). While typing on a
+    // short screen the form outranks the logo.
+    const lifted = Math.max(insets.top + (H < 700 ? 8 : 64), rest - Math.abs(kb.height.value));
     const enter = (1 - SOFT_W(k)) * H * 0.6;
     return { transform: [{ translateY: lifted + enter + leave.value * H * 0.7 }] };
   });

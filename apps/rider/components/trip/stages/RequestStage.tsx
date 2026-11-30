@@ -29,7 +29,7 @@ import { shareSearchingTrip } from '../../../utils/safety';
 import { consumePickedPlace } from '../../../utils/placePickerResult';
 import { byDeparture, departureLabel, seatsLeft } from '../../../utils/tripGroups';
 import type { GeocodeResult } from '../../../utils/geocoding';
-import { takeQuote } from '../../../lib/previewQuotes';
+import { takeQuote, rememberQuote, type QuoteInputs } from '../../../lib/previewQuotes';
 
 /** A place as the ride store holds it. */
 type Place = { latitude: number; longitude: number; address: string };
@@ -188,6 +188,8 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
   const editingPickupRef = useRef(false);
   /** Set by "Try again"; the effect below sends once the journey is re-seeded. */
   const [retryQueued, setRetryQueued] = useState(false);
+  /** The retry, priced BEFORE the rider taps it — see `retryQuoteInputs`. */
+  const [retryPesewas, setRetryPesewas] = useState<number | null>(null);
   /** The boost (% of the requested fare) a retry carries into the new request. */
   const carryBoostPctRef = useRef(0);
   const tripIdRef = useRef<string | null>(null);
@@ -886,6 +888,66 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
     useTripStore.getState().unwatch();
   };
 
+  /**
+   * TRY AGAIN SHOWS ITS PRICE BEFORE IT BOOKS.
+   *
+   * A retry re-prices with live traffic, and it used to book first and toast the
+   * new fare after (run 46397229453 #14: 58.40 -> 61.10 -> 62.54 -> 64.25, none
+   * of them seen before the tap). Now the ended screen quotes the same inputs
+   * `sendRequest` will, remembers that quote, and labels the button with it, so
+   * the tap IS the confirmation and `takeQuote` redeems exactly that number.
+   * Re-quoted shortly before the quote lapses, so the label never goes stale.
+   */
+  const retryQuoteInputs = (): QuoteInputs | null => {
+    const j = journeyRef.current;
+    if (!j) return null;
+    const ride = useRideStore.getState();
+    return {
+      pickupLat: j.origin.latitude,
+      pickupLng: j.origin.longitude,
+      dropoffLat: j.destination.latitude,
+      dropoffLng: j.destination.longitude,
+      tier: ride.rideTier,
+      doorstepPickup: ride.doorstepPickup ?? undefined,
+      heavyLoad: ride.heavyLoad,
+      seatCount: chosenSeatsRef.current ?? ride.requestSeatCount ?? requestSeatCount,
+    };
+  };
+  const ended = (status === 'timeout' || (status === 'error' && !conflict)) && journeyRef.current != null;
+  const [retryTick, setRetryTick] = useState(0);
+  useEffect(() => {
+    if (!ended) {
+      setRetryPesewas(null);
+      return;
+    }
+    const inputs = retryQuoteInputs();
+    if (!inputs) return;
+    let live = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    ridesApi
+      .quote(inputs)
+      .then((q) => {
+        if (!live || !q) return;
+        rememberQuote(inputs, q);
+        setRetryPesewas(q.amountPesewas);
+        timer = setTimeout(() => setRetryTick((n) => n + 1), Math.max(10, (q.expiresInSeconds ?? 60) - 25) * 1000);
+      })
+      .catch(() => live && setRetryPesewas(null)); // the tap still quotes for real
+    return () => {
+      live = false;
+      if (timer) clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ended, retryTick]);
+  const carryPctNow =
+    fare && fare.requestedPesewas > 0
+      ? Math.min(50, Math.round((fare.boostPesewas / fare.requestedPesewas) * 10) * 10)
+      : 0;
+  const tryAgainLabel =
+    retryPesewas == null
+      ? 'Try again'
+      : `Try again · ${formatGhs(retryPesewas)}${carryPctNow > 0 ? ` +${carryPctNow}% boost` : ''}`;
+
   const tryAgain = () => {
     if (!reseedJourney()) {
       releaseEndedTrip();
@@ -896,10 +958,10 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
     navigatedRef.current = false;
     tripIdRef.current = null;
     // Nearest whole step of 10, capped like the server's +50 %.
-    carryBoostPctRef.current =
-      fare && fare.requestedPesewas > 0
-        ? Math.min(50, Math.round((fare.boostPesewas / fare.requestedPesewas) * 10) * 10)
-        : 0;
+    carryBoostPctRef.current = carryPctNow;
+    // The price on the button is the price the rider agreed to: no "Fare
+    // updated" toast when the request redeems that same quote.
+    if (retryPesewas != null) useRideStore.getState().setRideOptions({ quotedPesewas: retryPesewas });
     setFare(null);
     setPickupMoved(false);
     setConfirmCancel(false);
@@ -1336,7 +1398,7 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
              rider gets the three things worth doing next instead of a bounce
              to Home and a sheet about it. */
           <View style={styles.endActions}>
-            <Button label="Try again" onPress={tryAgain} style={{ width: '100%' }} />
+            <Button label={tryAgainLabel} onPress={tryAgain} style={{ width: '100%' }} />
             <BookByPhone />
             {status === 'timeout' && (
               <>
@@ -1517,7 +1579,7 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
       ) : null
     ) : (status === 'timeout' || (status === 'error' && !conflict)) && journeyRef.current ? (
       <View style={styles.endActions}>
-        <Button label="Try again" onPress={tryAgain} style={{ width: '100%' }} />
+        <Button label={tryAgainLabel} onPress={tryAgain} style={{ width: '100%' }} />
             <BookByPhone />
         {status === 'timeout' && (
           <>

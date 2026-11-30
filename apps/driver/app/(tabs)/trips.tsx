@@ -32,6 +32,7 @@ const departMs = (t: any) => new Date(t?.departureTime ?? 0).getTime() || 0;
 export default function TripsScreen() {
   const colors = useColors();
   const setActiveTripId = useDriverStore(s => s.setActiveTripId);
+  const isOnline = useDriverStore(s => s.isOnline);
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const qc = useQueryClient();
   const [segment, setSegment] = useState<Segment>('active');
@@ -175,7 +176,11 @@ export default function TripsScreen() {
               'No trips yet'
             }
             subtitle={
-              segment === 'active' ? 'Go online for ride requests, or publish a trip from Home.' :
+              segment === 'active'
+                ? isOnline
+                  ? 'You’re online. New ride requests appear on Home.'
+                  : 'Go online for ride requests, or publish a trip from Home.'
+                :
               segment === 'upcoming' ? 'Trips you publish for later will show here.' :
               'Finished trips will appear here.'
             }

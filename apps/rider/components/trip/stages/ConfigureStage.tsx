@@ -825,7 +825,7 @@ const [doorstepInfo, setDoorstepInfo] = useState<{ offsetMeters: number; offRoad
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={[styles.ticketEyebrow, { color: tierTheme.accent }]}>{tierTheme.label.toUpperCase()}</Text>
                     <Text style={styles.ticketPrice} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                      {fare != null ? formatGhs(fare) : quoting ? 'Pricing…' : '—'}
+                      {quoting ? 'Pricing…' : fare != null ? formatGhs(fare) : '—'}
                     </Text>
                     <Text variant="caption" color={colors.onSurfaceVariant} numberOfLines={1}>
                       {[`${seats} ${seats === 1 ? 'seat' : 'seats'}`, tripInfo.min != null ? `${tripInfo.min} min drive` : null, 'Cash'].filter(Boolean).join(' · ')}
@@ -893,7 +893,7 @@ const [doorstepInfo, setDoorstepInfo] = useState<{ offsetMeters: number; offRoad
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
                     <Text style={styles.fareValue}>
-                      {fare != null ? formatGhs(fare) : quoting ? '···' : '—'}
+                      {quoting ? '···' : fare != null ? formatGhs(fare) : '—'}
                     </Text>
                     {/*
                       "Fewer cancellations should mean better pricing" — said out
@@ -939,7 +939,9 @@ const [doorstepInfo, setDoorstepInfo] = useState<{ offsetMeters: number; offRoad
             palette={tierTheme.ringPalette}
             shiny
             shinyBaseColor={tierTheme.accent}
-            disabled={step === STEP_LAST && !destination}
+            // A re-quote in flight already holds the NEW quote while `fare` still shows
+            // the old one: confirming then booked a price nobody saw (run 46397229453 #14).
+            disabled={step === STEP_LAST && (!destination || quoting)}
           />
         </View>
         </View>

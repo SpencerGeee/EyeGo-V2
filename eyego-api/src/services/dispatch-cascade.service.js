@@ -1981,7 +1981,7 @@ scheduledTasks.registerHandler(TASK_OFFER_TIMEOUT, async (task) => {
   if (driverId) {
     await forgetOffer(driverId);
     publisher.publishOfferRevoked(driverId, tripId, 'TIMEOUT');
-    await noteMissedOffer(driverId);
+    await noteMissedOffer(driverId, tripId);
   }
   await offerNext(tripId);
 });
@@ -2019,7 +2019,10 @@ scheduledTasks.registerHandler(TASK_OFFER_ACK_CHECK, async (task) => {
  * are told why. Any response (accept or pass) resets the run.
  */
 const AUTO_PAUSE_MISSED_OFFERS = 3;
-async function noteMissedOffer(driverId) {
+async function noteMissedOffer(driverId, tripId = null) {
+  // Lazy: analytics -> prisma only, but this module is required very early.
+  const analytics = require('./analytics.service');
+  analytics.record({ type: analytics.EVENT.OFFER_MISSED, driverId, tripId });
   try {
     const key = `dispatch:missed:${driverId}`;
     const n = await redis.incr(key);
@@ -2032,6 +2035,7 @@ async function noteMissedOffer(driverId) {
       select: { fcmToken: true },
     });
     logger.info('Driver auto-paused after missed offers', { driverId, missed: n });
+    analytics.record({ type: analytics.EVENT.DRIVER_AUTO_PAUSED, driverId, tripId, meta: { missed: n } });
     if (d?.fcmToken) {
       await sendMulticastPush([d.fcmToken], 'Requests paused',
         `You missed ${n} requests in a row, so we paused new ones. Tap to resume when you're ready.`,

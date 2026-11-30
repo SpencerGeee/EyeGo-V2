@@ -75,6 +75,17 @@ export default function WalletScreen() {
     queryFn: () => walletApi.getTransactions(),
   });
   const transactions: any[] = (txQ.data as any)?.data?.data?.transactions ?? (txQ.data as any)?.data?.transactions ?? [];
+  // Every balance move has a ledger line. The balance polls; Activity did not,
+  // so a top-up confirmed by the poll (not by `pollWalletTopup`) showed the new
+  // balance over "No activity yet" until a restart (run 46397229453 #12).
+  const seenBalance = React.useRef<number | null | undefined>(undefined);
+  React.useEffect(() => {
+    const b = balanceQ.data;
+    if (b == null) return;
+    if (seenBalance.current !== undefined && seenBalance.current !== b) void txQ.refetch();
+    seenBalance.current = b;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [balanceQ.data]);
 
   const amountPesewas = pesewasFromCedis(parseFloat(amount));
   const amountOk = Number.isFinite(amountPesewas) && amountPesewas >= MIN_TOPUP_PESEWAS && amountPesewas <= MAX_TOPUP_PESEWAS;
