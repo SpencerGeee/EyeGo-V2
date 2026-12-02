@@ -291,6 +291,12 @@ function acquireHeartbeat() {
   heartbeatRefs++;
   if (heartbeatTimer) return;
   heartbeatTimer = setInterval(() => {
+    // A paused watch is restarted, not trusted — see lastWatchFixAt.
+    if (sharedWatch && watchRefs > 0 && Date.now() - lastWatchFixAt > WATCH_STALE_MS) {
+      sharedWatch.remove();
+      sharedWatch = null;
+      void startSharedWatch();
+    }
     if (!lastReportedFix) return;
     try {
       emitOnDuty(lastReportedFix);
@@ -395,7 +401,20 @@ function reportFix(pos: Location.LocationObject, heading: number) {
   }
 }
 
+/**
+ * When the shared watch last delivered a fix. iOS pauses a CLLocationManager
+ * that sits still for a while (pausesLocationUpdatesAutomatically defaults on,
+ * expo-location never resumes it), so a driver parked for an hour stopped
+ * getting fixes for good and the heartbeat kept re-sending the stale one: the
+ * bus never moved on either phone (run 46902192220 #11). The heartbeat restarts
+ * a watch that has gone quiet; a fresh startUpdatingLocation un-pauses it and
+ * delivers the current position at once.
+ */
+let lastWatchFixAt = 0;
+const WATCH_STALE_MS = 60_000;
+
 function broadcastFix(pos: Location.LocationObject) {
+  lastWatchFixAt = Date.now();
   // Resolved and reported ONCE, then handed to every consumer, so all of them
   // agree on the heading and the server hears about the fix a single time.
   const heading = resolveHeadingShared(pos);
