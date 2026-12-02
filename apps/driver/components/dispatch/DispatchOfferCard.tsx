@@ -425,7 +425,9 @@ export function DispatchOfferCard({
     rail.value = withTiming(0, { duration: remaining, easing: Easing.linear });
     return () => cancelAnimation(rail);
   }, [offer.expiresAtServerMs, windowMs, rail]);
-  const railStyle = useAnimatedStyle(() => ({ width: `${Math.max(0, rail.value) * 100}%` }));
+  // scaleX, not width: a width % re-ran Yoga layout every frame for the whole
+  // offer window, and the host stalled whenever the card was up (run 46750844551).
+  const railStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: Math.max(0, rail.value) }] }));
 
   /**
    * Escalating haptics, on the same boundaries as the colour.
@@ -1394,7 +1396,7 @@ const makeStyles = (colors: DriverColors) =>
       zIndex: 3,
       backgroundColor: colors.rimLightSubtle,
     },
-    rail: { height: '100%', borderRadius: 3 },
+    rail: { width: '100%', height: '100%', borderRadius: 3, transformOrigin: 'left' },
     /** Carries the map down into the glass panel so the card is one surface. */
     mapFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 88 },
     /** A breathing hairline where the map meets the panel. */
