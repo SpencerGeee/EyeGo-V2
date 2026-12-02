@@ -171,6 +171,13 @@ function SearchStageImpl() {
 
   const [originText, setOriginText] = useState(origin?.address ?? 'Current Location');
   const [destText, setDestText] = useState(selectedPlace?.name ?? '');
+  // The store's pickup is often geocoded AFTER this screen mounted (seeded on
+  // Home): follow it, or the field kept reading "Current Location" while every
+  // later screen knew the street (run 46902192220 #8).
+  useEffect(() => {
+    const a = origin?.address;
+    if (a && a !== 'Current Location') setOriginText((cur) => (cur === 'Current Location' ? a : cur));
+  }, [origin?.address]);
 
   // ── What used to be dead space ──────────────────────────────────────────
   // Saved places and recents. The region under the fields was previously blank
@@ -192,8 +199,15 @@ function SearchStageImpl() {
   // Accra-center coordinate regardless of where the rider actually was. The
   // "Current Location" label promised real GPS but nothing wired it up.
   useEffect(() => {
-    if (origin) return; // already set (e.g. rider picked a pickup earlier)
+    if (origin && origin.address && origin.address !== 'Current Location') return; // already a street
     let cancelled = false;
+    if (origin) {
+      // A pickup with no street yet: name the point we have, not the GPS.
+      void seedPickupAt(origin.latitude, origin.longitude).then((street) => {
+        if (!cancelled && street) setOriginText((cur) => (cur === 'Current Location' ? street : cur));
+      });
+      return () => { cancelled = true; };
+    }
     (async () => {
       try {
         const { status } = await Location.getForegroundPermissionsAsync();

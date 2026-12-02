@@ -235,6 +235,8 @@ export default function RateTipScreen() {
       // Refresh trips (Past tab) and profile trip count
       queryClient.invalidateQueries({ queryKey: queryKeys.bookings.myHistory() });
       queryClient.invalidateQueries({ queryKey: ['bookings', 'completed', 'count'] });
+      // The receipt now carries the tip; drop the cached one (run 46902192220 #21).
+      queryClient.invalidateQueries({ queryKey: ['receipt'] });
       router.replace('/(tabs)/home' as Href);
     },
     onError: (err: any) => {

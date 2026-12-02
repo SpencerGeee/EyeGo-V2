@@ -62,7 +62,10 @@ export function TripCard({ trip, onPress }: Props) {
   );
   const faresTaken = settled.reduce((n, b) => n + (Number(b.fareAmountPesewas) || 0), 0);
   const perSeat = t.farePerSeatPesewas ?? t.baseFarePesewas ?? null;
-  const when = t.departureTime ? `${dayMonth(t.departureTime)} · ${clockTime(t.departureTime)}` : null;
+  // A finished trip shows when it ENDED, as the rider receipt does (run 46902192220 #23:
+  // driver 4:27 = request time vs rider 4:42 = drop-off).
+  const at = t.completedAt ?? t.departureTime;
+  const when = at ? `${dayMonth(at)} · ${clockTime(at)}` : null;
 
   return (
     <Pressable onPress={onPress} {...press.handlers} style={styles.wrapper} accessibilityRole="button">

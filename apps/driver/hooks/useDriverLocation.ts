@@ -292,10 +292,16 @@ function acquireHeartbeat() {
   if (heartbeatTimer) return;
   heartbeatTimer = setInterval(() => {
     // A paused watch is restarted, not trusted — see lastWatchFixAt.
-    if (sharedWatch && watchRefs > 0 && Date.now() - lastWatchFixAt > WATCH_STALE_MS) {
-      sharedWatch.remove();
+    // A watch that never started (hung or failed) counts as quiet too, and a
+    // one-shot fix backs the restart up in case the stream stays dead.
+    if (watchRefs > 0 && Date.now() - lastWatchFixAt > WATCH_STALE_MS) {
+      lastWatchFixAt = Date.now(); // one restart per window, not one per beat
+      sharedWatch?.remove();
       sharedWatch = null;
       void startSharedWatch();
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+        .then((pos) => { if (watchRefs > 0) broadcastFix(pos); })
+        .catch(() => {});
     }
     if (!lastReportedFix) return;
     try {

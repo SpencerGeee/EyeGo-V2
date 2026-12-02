@@ -171,6 +171,7 @@ export interface PendingDispatch {
   searchExpiresAtServerMs?: number | null;
   /** Coarse shape of the ride while the drop-off is withheld. */
   dropoffBearing?: string | null;
+  dropoffArea?: string | null;
   dropoffDistanceKm?: number | null;
   /** Road length of the ride and its estimated minutes — no address. */
   tripKm?: number | null;

@@ -58,6 +58,8 @@ export interface DispatchOffer {
   /** Offer protocol v2 (Q7): this offer's own id, sent back on accept. */
   offerId?: string | null;
   etaSeconds: number | null;
+  /** Road km to the pickup, once the server has routed it. */
+  pickupRoadKm?: number | null;
   attempt: number;
   totalCandidates: number;
   /**
@@ -74,6 +76,7 @@ export interface DispatchOffer {
   geometry: [number, number][] | null;
   /** Coarse shape of the ride while the drop-off is withheld — see `directionHint`. */
   dropoffBearing: string | null;
+  dropoffArea?: string | null;
   dropoffDistanceKm: number | null;
   tripKm: number | null;
   tripMinutes: number | null;
@@ -105,10 +108,12 @@ function offerFromPayload(p: any): DispatchOffer {
     expiresAtServerMs: p.expiresAtServerMs,
     offerId: p.offerId ?? null,
     etaSeconds: p.etaSeconds ?? null,
+    pickupRoadKm: p.pickupRoadKm ?? null,
     attempt: p.attempt ?? 0,
     totalCandidates: p.totalCandidates ?? 0,
     geometry: Array.isArray(coords) && coords.length >= 2 ? coords : null,
     dropoffBearing: p.dropoffBearing ?? null,
+    dropoffArea: p.dropoffArea ?? null,
     dropoffDistanceKm: p.dropoffDistanceKm ?? null,
     tripKm: p.tripKm ?? null,
     tripMinutes: p.tripMinutes ?? null,
@@ -139,6 +144,8 @@ function sameOfferFacts(a: DispatchOffer, b: DispatchOffer): boolean {
     a.pickupLat === b.pickupLat &&
     a.pickupLng === b.pickupLng &&
     a.pickupAddress === b.pickupAddress &&
+    a.etaSeconds === b.etaSeconds &&
+    a.pickupRoadKm === b.pickupRoadKm &&
     (a.geometry?.length ?? 0) === (b.geometry?.length ?? 0)
   );
 }
@@ -510,6 +517,7 @@ export const useDriverTripStore = create<DriverTripState>((set, get) => ({
               expiresAtServerMs: p.expiresAtServerMs,
               heldByAnother: false,
               dropoffBearing: p.dropoffBearing ?? null,
+              dropoffArea: p.dropoffArea ?? null,
               dropoffDistanceKm: p.dropoffDistanceKm ?? null,
               tripKm: p.tripKm ?? null,
               tripMinutes: p.tripMinutes ?? null,

@@ -244,10 +244,17 @@ export default function HomeScreen() {
 
   // Tabs never unmount, so these never refetched on coming back to Home: a tip
   // landed in the wallet and Today/Balance still read the old numbers (run 46750844551 #19).
+  // And while Home stays focused: a tip lands with the driver already here, so no
+  // focus change ever refetched it (run 46902192220 #21). 30 s, only while focused.
   useFocusEffect(
     useCallback(() => {
-      void qc.invalidateQueries({ queryKey: ['driver', 'me'] });
-      void qc.invalidateQueries({ queryKey: ['driver', 'wallet', 'transactions'] });
+      const refresh = () => {
+        void qc.invalidateQueries({ queryKey: ['driver', 'me'] });
+        void qc.invalidateQueries({ queryKey: ['driver', 'wallet', 'transactions'] });
+      };
+      refresh();
+      const t = setInterval(refresh, 30_000);
+      return () => clearInterval(t);
     }, [qc]),
   );
 

@@ -151,7 +151,8 @@ export function PendingDispatchList({ compact = false }: PendingDispatchListProp
     () =>
       requests.filter(
         (r) =>
-          r.offeredToMe &&
+          // A lapsed window is not "waiting on you" (run 46902192220 #1).
+          r.offeredToMe && !r.offerExpiredForMe &&
           (r.expiresAtServerMs != null
             ? r.expiresAtServerMs - (Date.now() + clockSkewMs) > 0
             : notStale(r)),
@@ -332,7 +333,7 @@ function DispatchRow({
   const secondsLeft = r.expiresAtServerMs
     ? Math.max(0, Math.round((r.expiresAtServerMs - (Date.now() + clockSkewMs)) / 1000))
     : null;
-  const mine = r.offeredToMe && (secondsLeft == null || secondsLeft > 0);
+  const mine = r.offeredToMe && !r.offerExpiredForMe && (secondsLeft == null || secondsLeft > 0);
   /**
    * NOT MINE, BUT TAKEABLE.
    *
@@ -411,6 +412,7 @@ function DispatchRow({
           {r.driverEarningsPesewas != null ? (
             <Text style={[styles.money, { color: mine || claimable ? accent : colors.onSurface }]}>
               {formatGhs(r.driverEarningsPesewas)}
+              <Text style={{ fontSize: 11, color: colors.onSurfaceVariant }}> you earn</Text>
             </Text>
           ) : null}
         </View>
@@ -422,7 +424,7 @@ function DispatchRow({
           {r.dropoffAddress
             ? `To ${r.dropoffAddress}`
             : r.dropoffBearing
-              ? `Heading ${r.dropoffBearing}${r.dropoffDistanceKm ? ` · about ${r.dropoffDistanceKm} km` : ''}`
+              ? `${r.dropoffArea ? `To ${r.dropoffArea} area` : `Heading ${r.dropoffBearing}`}${r.tripKm ?? r.dropoffDistanceKm ? ` · ${r.tripKm ?? r.dropoffDistanceKm} km trip` : ''}`
               : 'Destination shared when you start the ride'}
         </Text>
 

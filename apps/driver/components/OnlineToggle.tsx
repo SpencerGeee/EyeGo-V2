@@ -4,6 +4,7 @@ import Animated from 'react-native-reanimated';
 import { fonts, fontSizes, spacing, radii } from '@eyego/config';
 import { Text, usePressScale, Loader } from '@eyego/ui';
 import { useColors } from '../utils/useColors';
+import { useDriverStore } from '../stores/driver.store';
 
 interface Props {
   isOnline: boolean;
@@ -15,6 +16,15 @@ export function OnlineToggle({ isOnline, loading, onToggle }: Props) {
   const driverColors = useColors();
   const press = usePressScale({ disabled: loading });
   const animStyle = press.style;
+  /**
+   * Online but not receiving work is its own state, not ONLINE (run 46902192220
+   * #2: a blue ONLINE pill over 'Requests are paused'). The server's verdict
+   * from the presence beat decides it.
+   */
+  const status = useDriverStore((s) => s.dispatchStatus);
+  const held = isOnline && status?.dispatchable === false;
+  const label = !isOnline ? 'OFFLINE' : !held ? 'ONLINE' : status?.reason === 'REQUESTS_PAUSED' ? 'PAUSED' : 'NOT RECEIVING';
+  const tint = !isOnline ? driverColors.offline : held ? driverColors.warning : driverColors.online;
 
   return (
     <Pressable
@@ -37,17 +47,17 @@ export function OnlineToggle({ isOnline, loading, onToggle }: Props) {
     >
       <Animated.View style={[
         styles.pill,
-        { backgroundColor: isOnline ? `${driverColors.online}22` : `${driverColors.offline}22` },
-        { borderColor: isOnline ? `${driverColors.online}66` : `${driverColors.offline}66` },
+        { backgroundColor: `${tint}22` },
+        { borderColor: `${tint}66` },
         animStyle,
       ]}>
         {loading ? (
           <Loader size={12} color={isOnline ? driverColors.online : driverColors.offline} />
         ) : (
-          <View style={[styles.dot, { backgroundColor: isOnline ? driverColors.online : driverColors.offline }]} />
+          <View style={[styles.dot, { backgroundColor: tint }]} />
         )}
-        <Text style={[styles.label, { color: isOnline ? driverColors.online : driverColors.onSurfaceVariant }]}>
-          {isOnline ? 'ONLINE' : 'OFFLINE'}
+        <Text style={[styles.label, { color: isOnline ? tint : driverColors.onSurfaceVariant }]}>
+          {label}
         </Text>
       </Animated.View>
     </Pressable>

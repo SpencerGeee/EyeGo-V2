@@ -618,7 +618,8 @@ export default function TripCompleteScreen() {
               <View style={[styles.lineRow, styles.lineTotal]}>
                 <Text style={styles.lineTotalLabel}>Total paid</Text>
                 <Text style={styles.lineTotalValue}>
-                  {fareIsKnown ? formatGhs(totalFare as number) : '…'}
+                  {/* Fare plus any settled tip — the tip row above is money paid too (run 46902192220 #21). */}
+                  {fareIsKnown ? formatGhs((totalFare as number) + (Number(fareBreakdown?.tip) || 0)) : '…'}
                 </Text>
               </View>
             </View>

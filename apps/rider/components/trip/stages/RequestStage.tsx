@@ -24,7 +24,7 @@ import { useTripFlow } from '../../../stores/tripFlow.store';
 import { useShallow } from 'zustand/react/shallow';
 import { useRideStore } from '../../../stores/ride.store';
 import { useTripStore, isTerminal } from '../../../stores/trip.store';
-import { useRideEnded, noteSelfCancel } from '../../../stores/rideEnded.store';
+import { useRideEnded, noteSelfCancel, markTripTold } from '../../../stores/rideEnded.store';
 import { shareSearchingTrip } from '../../../utils/safety';
 import { consumePickedPlace } from '../../../utils/placePickerResult';
 import { byDeparture, departureLabel, seatsLeft } from '../../../utils/tripGroups';
@@ -261,9 +261,25 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
    * destination this screen is describing. The last complete pair is held here
    * so the itinerary, the retry and the schedule hand-off all still have it.
    */
-  const journeyRef = useRef<{ origin: Place; destination: Place } | null>(null);
+  const journeyRef = useRef<{
+    origin: Place;
+    destination: Place;
+    // The options the quote was made with, kept for the same reason: a retry
+    // read them after clearRideState() and re-quoted without Doorstep, so the
+    // price moved 63.66 -> 61.39 -> 61.19 (run 46902192220 #5).
+    tier?: string;
+    doorstepPickup?: boolean | null;
+    heavyLoad?: boolean;
+  } | null>(null);
   if (origin && storeDestination && Number.isFinite(storeDestination.latitude)) {
-    journeyRef.current = { origin, destination: storeDestination };
+    const ride = useRideStore.getState();
+    journeyRef.current = {
+      origin,
+      destination: storeDestination,
+      tier: ride.rideTier,
+      doorstepPickup: ride.doorstepPickup,
+      heavyLoad: ride.heavyLoad,
+    };
   }
   const originLabel = origin?.address ?? journeyRef.current?.origin.address ?? snapshot?.pickup?.address ?? null;
   const destinationLabel =
@@ -327,6 +343,11 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
    * frame and the channel's can land in either order.
    */
   const endedNotice = useRideEnded((s) => s.notice);
+  // Read here = told: without this the outcomes feed brought every failed
+  // search back as 'While you were away' after the next ride (run 46902192220 #24).
+  useEffect(() => {
+    if (mode === 'stage' && status === 'timeout' && liveTripId) void markTripTold(liveTripId);
+  }, [mode, status, liveTripId]);
   useEffect(() => {
     if (mode !== 'stage' || status !== 'timeout' || !endedNotice) return;
     if (endedNotice.reason === 'NO_DRIVERS' || endedNotice.reason === 'EXPIRED') {
@@ -879,6 +900,12 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
     const ride = useRideStore.getState();
     ride.setOrigin(j.origin);
     ride.setDestination(j.destination);
+    // The options too, or the re-send prices a different ride (run 46902192220 #5).
+    ride.setRideOptions({
+      ...(j.tier ? { rideTier: j.tier as 'ECO' | 'COMFORT' | 'PREMIUM' } : {}),
+      ...(j.doorstepPickup !== undefined ? { doorstepPickup: j.doorstepPickup } : {}),
+      ...(j.heavyLoad !== undefined ? { heavyLoad: j.heavyLoad } : {}),
+    });
     return true;
   };
 
@@ -907,9 +934,9 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
       pickupLng: j.origin.longitude,
       dropoffLat: j.destination.latitude,
       dropoffLng: j.destination.longitude,
-      tier: ride.rideTier,
-      doorstepPickup: ride.doorstepPickup ?? undefined,
-      heavyLoad: ride.heavyLoad,
+      tier: (j.tier as typeof ride.rideTier | undefined) ?? ride.rideTier,
+      doorstepPickup: (j.doorstepPickup !== undefined ? j.doorstepPickup : ride.doorstepPickup) ?? undefined,
+      heavyLoad: j.heavyLoad ?? ride.heavyLoad,
       seatCount: chosenSeatsRef.current ?? ride.requestSeatCount ?? requestSeatCount,
     };
   };

@@ -35,6 +35,7 @@ function TrackingStageImpl() {
 
   const snapshot = useTripStore((s) => s.snapshot);
   const eta = useTripStore((s) => s.eta);
+  const path = useTripStore((s) => s.path);
   const connected = useTripStore((s) => s.connected);
   const recovering = useTripStore((s) => s.recovering);
   // The driver's phone has stopped reporting — see the chip below, and
@@ -52,7 +53,10 @@ function TrackingStageImpl() {
 
   // Only a `toDropoff` ETA belongs on this stage — see AssignedStage for why
   // the leg has to be checked rather than assumed.
-  const minutes = eta && eta.leg === 'toDropoff' ? eta.minutes : null;
+  // Until the first live frame lands, the drop-off leg's own duration — the card
+  // read 'On your way' with no time for the whole ride (run 46902192220 #16).
+  const pathMin = path?.leg === 'toDropoff' && Number(path.durationMin) > 0 ? Math.round(Number(path.durationMin)) : null;
+  const minutes = eta && eta.leg === 'toDropoff' ? eta.minutes : pathMin;
 
   // Masked through EyeGo's number when the server has it on — see useTripCall.
   const tripCall = useTripCall();
@@ -137,6 +141,16 @@ function TrackingStageImpl() {
                     <Text variant="caption" color={colors.onPrimary}>min</Text>
                   </View>
                 )}
+                {/* SOS one tap away at every detent, not under Show more (run 46902192220 #18). */}
+                <Pressable
+                  onPress={() => tripId && goDeeper(`/ride/${tripId}/sos` as Href)}
+                  hitSlop={8}
+                  style={[styles.sosBtn, { borderColor: colors.error }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Emergency and safety"
+                >
+                  <Ionicons name="shield-checkmark" size={20} color={colors.error} />
+                </Pressable>
               </View>
               {driver ? (
                 <DriverStrip
@@ -255,6 +269,7 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   // well would double every gutter.
   sheetBody: { gap: spacing.lg },
   headline: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  sosBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   title: {
     fontFamily: fonts.displayBold,
     fontSize: fontSizes.headlineSmall,

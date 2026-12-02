@@ -90,6 +90,10 @@ export interface DispatchOfferView {
   dropoffAddress?: string | null;
   /** Coarse direction of travel, sent when the exact drop-off is withheld. */
   dropoffBearing?: string | null;
+  /** The drop-off's neighbourhood only — the street is withheld until boarding. */
+  dropoffArea?: string | null;
+  /** Road km to the pickup, when the server has routed it (else straight line). */
+  pickupRoadKm?: number | null;
   /** Straight-line km to the drop-off, rounded to a half km by the server. */
   dropoffDistanceKm?: number | null;
   /** Road km of the ride itself and its estimated minutes — no address. */
@@ -518,7 +522,7 @@ export function DispatchOfferCard({
   const card = (offer as { card?: { title?: string; acceptLabel?: string; passLabel?: string; chips?: string[] } }).card;
   const chips = Array.isArray(card?.chips) ? card.chips.filter((c) => typeof c === 'string' && c.length > 0).slice(0, 4) : [];
 
-  const pickupKm = kmBetween(driverAt, offer.pickup);
+  const pickupKm = offer.pickupRoadKm ?? kmBetween(driverAt, offer.pickup);
   const rideKm = kmBetween(offer.pickup, offer.dropoff);
   const etaMin = offer.etaSeconds != null ? Math.max(1, Math.round(offer.etaSeconds / 60)) : null;
   /** The ride's own length — server road km first, the straight line only as a fallback. */
@@ -552,6 +556,10 @@ export function DispatchOfferCard({
    */
   /** One quiet line under the money — the numbers a driver weighs, no chips. */
   const metaParts = [
+    // The big number is the driver's net; say so, and what the rider pays (run 46902192220 #4).
+    earnings != null && offer.farePesewas != null && offer.farePesewas > earnings
+      ? `You earn · fare ${formatGhs(offer.farePesewas)}`
+      : earnings != null ? 'You earn' : null,
     ratePerKm != null ? `${formatGhs(Math.round(ratePerKm))}/km` : null,
     offer.partySize != null && offer.partySize > 1 ? `${offer.partySize} passengers` : null,
   ].filter(Boolean) as string[];
@@ -707,9 +715,21 @@ export function DispatchOfferCard({
             {/* Where it goes, without expanding (run 46750844551 #12). The area
                 only — the first part of the address — or the heading when the
                 server withholds the drop-off. */}
-            {peek && (offer.dropoffAddress || offer.dropoffBearing) ? (
+            {peek && (offer.pickupAddress || offer.dropoffAddress || offer.dropoffArea || offer.dropoffBearing) ? (
               <Text style={[styles.factSub, { color: colors.onSurfaceVariant }]} numberOfLines={1}>
-                {offer.dropoffAddress ? `To ${offer.dropoffAddress.split(',')[0].trim()}` : `Heading ${offer.dropoffBearing}`}
+                {/* Pickup street and drop-off AREA in the peek (run 46902192220 #10). */}
+                {[
+                  offer.pickupAddress ? `From ${offer.pickupAddress.split(',')[0].trim()}` : null,
+                  offer.dropoffAddress
+                    ? `To ${offer.dropoffAddress.split(',')[0].trim()}`
+                    : offer.dropoffArea
+                      ? `To ${offer.dropoffArea} area`
+                      : offer.dropoffBearing
+                        ? `Heading ${offer.dropoffBearing}`
+                        : null,
+                ]
+                  .filter(Boolean)
+                  .join('  →  ')}
               </Text>
             ) : null}
           </>
@@ -745,7 +765,7 @@ export function DispatchOfferCard({
                   <Text style={[styles.factSub, { color: colors.onSurfaceVariant }]} numberOfLines={1}>
                     {offer.dropoffAddress ??
                       (offer.dropoffBearing
-                        ? `Heading ${offer.dropoffBearing} · drop-off shared when you start`
+                        ? `${offer.dropoffArea ? `To ${offer.dropoffArea} area` : `Heading ${offer.dropoffBearing}`} · street shared when you start`
                         : 'Drop-off shared when you start the ride')}
                   </Text>
                 </View>
@@ -1154,7 +1174,7 @@ export function DispatchOfferCard({
               <Text style={[styles.factSub, { color: colors.onSurfaceVariant }]} numberOfLines={1}>
                 {offer.dropoffAddress ??
                   (offer.dropoffBearing
-                    ? `Heading ${offer.dropoffBearing} · drop-off shared when you start`
+                    ? `${offer.dropoffArea ? `To ${offer.dropoffArea} area` : `Heading ${offer.dropoffBearing}`} · street shared when you start`
                     : 'Drop-off shared when you start the ride')}
               </Text>
             </View>

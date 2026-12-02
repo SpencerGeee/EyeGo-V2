@@ -1329,6 +1329,12 @@ async function getBooking(bookingId, userId) {
   try {
     const f = await getTripFareForRider(booking.tripId, userId, { bookingId });
     const surcharges = (f.cargoSurchargePesewas || 0) + (f.deviationSurchargePesewas || 0);
+    // Settled tips, not a hardcoded 0: a tip the driver was paid must show on
+    // the receipt (run 46902192220 #21). `settleTip` marks them SUCCESS.
+    const tips = await prisma.paymentTransaction.aggregate({
+      where: { bookingId, gatewayResponse: 'TIP', status: 'SUCCESS' },
+      _sum: { amountPesewas: true },
+    });
     fareBreakdown = {
       total: f.totalPesewas,
       seatCount: f.seatCount,
@@ -1343,7 +1349,7 @@ async function getBooking(bookingId, userId) {
       // driver's side — so this is 0 rather than a number invented to fill a field.
       platformFeePesewas: 0,
       discount: 0,
-      tip: 0,
+      tip: tips._sum.amountPesewas ?? 0,
       currency: f.currency,
     };
   } catch (err) {

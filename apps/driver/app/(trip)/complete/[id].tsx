@@ -544,7 +544,18 @@ export default function TripCompleteScreen() {
           </View>
           <View style={styles.receiptRow}>
             {/* Label shrinks, amount never clips (run 45973299381 #33). */}
-            <Text variant="bodyMedium" color={colors.onSurfaceVariant} style={{ flex: 1, flexShrink: 1, marginRight: 8 }}>EyeGo Commission ({Math.round(commissionRate * 100)}% of ride fare, before fees)</Text>
+            <Text variant="bodyMedium" color={colors.onSurfaceVariant} style={{ flex: 1, flexShrink: 1, marginRight: 8 }}>
+              {/* Name the base and the fees it skips, so the numbers add up on screen
+                  (run 46902192220 #22: "15%" of 60.20 read as 9.03, it was 15% of 55.80). */}
+              {(() => {
+                const pct = Math.round(commissionRate * 100);
+                const base = commissionRate > 0 ? Math.round(commissionTotal / commissionRate) : 0;
+                const fees = totalPaidPesewas + totalCash - base;
+                return base > 0 && fees >= 50
+                  ? `EyeGo Commission (${pct}% of ${formatGhs(base)} ride fare; ${formatGhs(fees)} in fees is all yours)`
+                  : `EyeGo Commission (${pct}% of ride fare)`;
+              })()}
+            </Text>
             <Text variant="bodyMedium" color={colors.onSurfaceVariant} style={{ flexShrink: 0 }}>− {formatGhs(commissionTotal)}</Text>
           </View>
 

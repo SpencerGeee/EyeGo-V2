@@ -113,14 +113,28 @@ const offerAckGraceSeconds = () => settings.get('DISPATCH_OFFER_ACK_GRACE_SECOND
  */
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
+/**
+ * The drop-off's AREA, never its street: the neighbourhood part of the address
+ * ("Oxford Street, Ringway Estates, Accra" -> "Ringway Estates"). Coarse enough
+ * to keep the cherry-pick protection above, enough for a driver to decide
+ * (run 46902192220 #10: the offer said only "Heading S").
+ */
+function dropoffArea(trip) {
+  const parts = String(trip.dropoffAddress ?? trip.route?.destinationName ?? '')
+    .split(',').map((p) => p.trim()).filter(Boolean);
+  if (parts.length >= 3) return parts[parts.length - 2];
+  return parts.length === 2 ? parts[1] : null;
+}
+
 function directionHint(trip) {
+  const area = dropoffArea(trip);
   const fromLat = trip.pickupLat ?? trip.route?.originLat;
   const fromLng = trip.pickupLng ?? trip.route?.originLng;
   const toLat = trip.dropoffLat ?? trip.route?.destLat;
   const toLng = trip.dropoffLng ?? trip.route?.destLng;
 
   if (![fromLat, fromLng, toLat, toLng].every((v) => Number.isFinite(v))) {
-    return { dropoffBearing: null, dropoffDistanceKm: null, tripKm: null, tripMinutes: null };
+    return { dropoffBearing: null, dropoffArea: area, dropoffDistanceKm: null, tripKm: null, tripMinutes: null };
   }
 
   /**
@@ -154,6 +168,7 @@ function directionHint(trip) {
 
   return {
     dropoffBearing: COMPASS[Math.round(((deg + 360) % 360) / 45) % 8],
+    dropoffArea: area,
     // Straight-line, and rounded to a half km. The road distance would be a
     // sharper number than this is allowed to be.
     dropoffDistanceKm: Math.round(haversineKm(fromLat, fromLng, toLat, toLng) * 2) / 2,
@@ -467,7 +482,14 @@ function attachPickupRoad(driverId, tripId, expiresAtMs, from, pickup) {
       const current = await getOfferForDriver(driverId);
       if (!current || current.tripId !== tripId || current.expiresAtServerMs !== expiresAtMs) return;
       if (current.pickupLat !== pickup.lat || current.pickupLng !== pickup.lng) return;
-      const withGeometry = { ...current, geometry };
+      // The road's own numbers too: the card said '5 min · 1.2 km' (straight
+      // line) and the trip then said 15 min by road (run 46902192220 #12).
+      const withGeometry = {
+        ...current,
+        geometry,
+        ...(Number.isFinite(route.durationMin) ? { etaSeconds: Math.round(route.durationMin * 60) } : {}),
+        ...(Number.isFinite(route.distanceKm) ? { pickupRoadKm: Math.round(route.distanceKm * 10) / 10 } : {}),
+      };
       await rememberOffer(driverId, withGeometry, expiresAtMs);
       publisher.publishOfferToDriver(driverId, withGeometry);
     })
@@ -2086,6 +2108,7 @@ scheduledTasks.registerHandler(TASK_RESWEEP, async (task) => {
 });
 
 module.exports = {
+  dropoffArea,
   startCascade,
   refreshHeldOffer,
   resweep,

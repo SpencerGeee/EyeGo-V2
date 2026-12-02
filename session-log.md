@@ -638,4 +638,10 @@ Rejected: blaming dispatch for lapsed offers — server delivered and acked ever
 - Trip pins quoted road km/min (pricedDistanceKm/pricedDurationMin); offer card + driver summary read them so both apps agree.
 - Camera keeps a 160 px fit window; SE sheet padding left ~30 px and MapLibre went to zoom 23 (blank map).
 Rejected: share-link localhost (harness API_URL, not a bug); #1 launch timeout (harness, second open works).
-Open: #10/#11 rider ETA + marker frozen on approach — server relay/ETA verified firing; needs rerun ([eta] sent log). Rerun core-ride after push.
+Rerun 46902192220: 24 findings, step 10 of 12 (205 min cap).
+- #11 root cause: iOS auto-paused the driver foreground GPS watch after ~2 h parked (expo-location leaves pausesLocationUpdatesAutomatically on, never resumes); heartbeat re-sent the stale fix. Heartbeat restarts a watch quiet 60 s + one-shot fix.
+- 85 min lost in dispatch: axe describe-ui takes 85-97 s while the offer sheet is up, so arm got one poll per 2-min offer. Arm now reads the Redis offer key and swipes the slider blind; stops when the key vanishes early (accept).
+- #3 resume "not sticking" = 3 more unseen lapses -> legit auto-pause. Downstream of the arm.
+- Offer gets drop-off AREA (neighbourhood), never the street; pickup road km/ETA from the geometry follow-up.
+- Receipt tip was hardcoded 0; now sums SUCCESS TIP transactions. Retry re-quoted after clearRideState wiped Doorstep -> new lock key -> new price.
+Rejected: server-side arrive/complete distance guards (#15/#20 were the frozen GPS; brief now says drive all the way).

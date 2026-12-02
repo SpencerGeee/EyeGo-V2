@@ -146,7 +146,9 @@ export default function DispatchOfferSheet() {
       setAccepted(false);
       return;
     }
-    const t = setInterval(() => setTick((n) => n + 1), 500);
+    // 1 s, not 500 ms: this re-renders the whole sheet (map included), and at 2 Hz
+    // the a11y tree took 85-97 s to read on the CI host (run 46902192220).
+    const t = setInterval(() => setTick((n) => n + 1), 1000);
     return () => clearInterval(t);
   }, [tripId, deadlineMs]);
 
@@ -334,6 +336,7 @@ export default function DispatchOfferSheet() {
         pickupAddress: held.pickupAddress,
         dropoffAddress: held.dropoffAddress,
         dropoffBearing: held.dropoffBearing,
+        dropoffArea: held.dropoffArea ?? null,
         dropoffDistanceKm: held.dropoffDistanceKm,
         tripKm: held.tripKm,
         tripMinutes: held.tripMinutes,
@@ -349,6 +352,7 @@ export default function DispatchOfferSheet() {
         partySize: held.partySize ?? null,
         tier: held.tier,
         etaSeconds: held.etaSeconds,
+        pickupRoadKm: held.pickupRoadKm ?? null,
         expiresAtServerMs: deadlineMs,
         attempt: held.attempt,
         totalCandidates: held.totalCandidates,
@@ -359,6 +363,7 @@ export default function DispatchOfferSheet() {
         pickupAddress: row!.pickupAddress,
         dropoffAddress: row!.dropoffAddress,
         dropoffBearing: row!.dropoffBearing ?? null,
+        dropoffArea: row!.dropoffArea ?? null,
         dropoffDistanceKm: row!.dropoffDistanceKm ?? null,
         tripKm: row!.tripKm ?? null,
         tripMinutes: row!.tripMinutes ?? null,
@@ -378,7 +383,7 @@ export default function DispatchOfferSheet() {
       };
 
   const accent = offerAccent(colors, view.tier, secondsLeft);
-  const pickupKm = driverAt && view.pickup ? haversineKm(driverAt, view.pickup) : null;
+  const pickupKm = view.pickupRoadKm ?? (driverAt && view.pickup ? haversineKm(driverAt, view.pickup) : null);
   const etaMin = view.etaSeconds != null ? Math.max(1, Math.round(view.etaSeconds / 60)) : null;
   const approachLabel = [etaMin != null ? `${etaMin} min` : null, pickupKm != null ? `${pickupKm.toFixed(1)} km` : null]
     .filter(Boolean)
