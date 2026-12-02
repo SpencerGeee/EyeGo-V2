@@ -293,7 +293,10 @@ export function ListRow({
           {value}
         </Text>
       ) : null}
-      {right}
+      {/* A toggle row (onPress + checked) owns the tap and is the a11y switch;
+          a live native Switch inside it fought the row for the touch and taps
+          on the switch itself did nothing (run 46750844551 #3). */}
+      {onPress && checked !== undefined ? <View pointerEvents="none">{right}</View> : right}
       {showChevron ? <Ionicons name="chevron-forward" size={18} color={colors.outline} /> : null}
       {divider ? <View style={[styles.divider, { left: hasLeading ? H_PAD + ICON_SIZE + ICON_GAP : H_PAD }]} /> : null}
     </>

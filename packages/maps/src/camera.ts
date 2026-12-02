@@ -329,12 +329,26 @@ export function paddingForSheet(args: {
   topChrome?: number;
 }): CameraPadding {
   const { screenHeight, sheetFraction, safeTop, topChrome = 0 } = args;
-  return {
+  return keepFitWindow(screenHeight, {
     paddingTop: safeTop + topChrome + 24,
     paddingBottom: Math.round(screenHeight * clampFraction(sheetFraction)) + 24,
     paddingLeft: 32,
     paddingRight: 32,
-  };
+  });
+}
+
+/**
+ * The box the camera fits into is the screen MINUS the padding. On an iPhone SE
+ * a tall sheet left ~30 px of it, and MapLibre answered with zoom 23 and a black
+ * map (run 46750844551 #6). Keep at least MIN_FIT_PX: the route may tuck a
+ * little under the sheet, which beats not drawing it at all.
+ */
+export const MIN_FIT_PX = 160;
+export function keepFitWindow(screenHeight: number, p: CameraPadding): CameraPadding {
+  const top = p.paddingTop ?? 0;
+  const bottom = p.paddingBottom ?? 0;
+  const over = top + bottom - (screenHeight - MIN_FIT_PX);
+  return over > 0 ? { ...p, paddingBottom: Math.max(0, bottom - over) } : p;
 }
 
 function clampFraction(f: number): number {
@@ -390,12 +404,12 @@ export function paddingForSheetTop(args: {
   const covered = Number.isFinite(sheetTop) ? screenHeight - sheetTop : 0;
   const clamped = covered < 0 ? 0 : covered > screenHeight * 0.85 ? screenHeight * 0.85 : covered;
   const step = quantum > 0 ? quantum : 1;
-  return {
+  return keepFitWindow(screenHeight, {
     paddingTop: safeTop + topChrome + 24,
     paddingBottom: Math.round(clamped / step) * step + 24,
     paddingLeft: 32,
     paddingRight: 32,
-  };
+  });
 }
 
 /**

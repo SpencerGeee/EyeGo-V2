@@ -7,7 +7,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import MapboxGL from '../../utils/mapbox';
-import { useRouter, useLocalSearchParams, type Href } from 'expo-router';
+import { useRouter, useLocalSearchParams, useFocusEffect, type Href } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { driverApi, walletApi, heatmapApi, connectDriverSocket, disconnectDriverSocket, getDriverSocket, driverSocketEvents } from '@eyego/api';
@@ -241,6 +241,15 @@ export default function HomeScreen() {
     queryFn: () => driverApi.getWalletTransactions({ limit: 50 }),
     select: (r) => (r.data as any)?.data?.transactions ?? (r.data as any)?.data?.items ?? [],
   });
+
+  // Tabs never unmount, so these never refetched on coming back to Home: a tip
+  // landed in the wallet and Today/Balance still read the old numbers (run 46750844551 #19).
+  useFocusEffect(
+    useCallback(() => {
+      void qc.invalidateQueries({ queryKey: ['driver', 'me'] });
+      void qc.invalidateQueries({ queryKey: ['driver', 'wallet', 'transactions'] });
+    }, [qc]),
+  );
 
   // Driver earnings credit types (see earnings.tsx). Filtering only 'CREDIT' showed 0.
   // Same set as the server EARNING_TYPES (+ tips, bonuses). CASH_EARNING was missing, so a

@@ -256,11 +256,15 @@ export function SearchingPanel({
      * Rounded up to a whole minute, floored at 1: "0 min away" reads as a bug,
      * and a sub-minute ETA is inside the error bar of any routing provider.
      */
-    if (offerPending && attempt.total > 0) {
+    // Not gated on `attempt.total`: a re-sweep offer carries no cascade count,
+    // and the line fell through to "No drivers free yet" while a driver was
+    // holding the offer (run 46750844551 #5).
+    if (offerPending) {
       const mins = etaSeconds != null && Number.isFinite(etaSeconds)
         ? Math.max(1, Math.round(etaSeconds / 60))
         : null;
-      return mins != null ? `Asking a driver ${mins} min away` : `Asking driver ${attempt.attempt} of ${attempt.total}`;
+      if (mins != null) return `Asking a driver ${mins} min away`;
+      return attempt.total > 0 ? `Asking driver ${attempt.attempt} of ${attempt.total}` : 'Offer sent to a nearby driver';
     }
     /**
      * NOBODY IN RANGE — SAY SO, AND SAY WHAT HAPPENS NEXT.
@@ -324,7 +328,7 @@ export function SearchingPanel({
             entering={FadeIn.duration(240).reduceMotion(ReduceMotion.System)}
           >
             <Text style={styles2.substatus} numberOfLines={2}>
-              {substatus}
+              {live ? `${substatus} · ${mmss}` : substatus}
             </Text>
           </Animated.View>
         </View>

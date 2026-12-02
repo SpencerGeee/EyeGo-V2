@@ -187,8 +187,15 @@ export default function OnboardingScreen() {
           </View>
 
           <View style={styles.ctas}>
-            <Button label="Get started" onPress={leave} accessibilityLabel="Get started — create your account" />
-            <Button label="I already have an account" variant="secondary" onPress={leave} />
+            {/* Signed in already (the tour plays once, after signup): no account talk (run 46750844551 #2). */}
+            {isLoggedIn ? (
+              <Button label="Start riding" onPress={leave} />
+            ) : (
+              <>
+                <Button label="Get started" onPress={leave} accessibilityLabel="Get started — create your account" />
+                <Button label="I already have an account" variant="secondary" onPress={leave} />
+              </>
+            )}
           </View>
           <RNPressable
             onPress={() => router.push('/profile/terms' as Href)}

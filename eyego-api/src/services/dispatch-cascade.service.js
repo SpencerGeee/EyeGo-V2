@@ -131,12 +131,18 @@ function directionHint(trip) {
    * stretched by a typical road factor. Minutes assume ~24 km/h, Accra's
    * daytime average; it is labelled as an estimate on the card.
    */
+  // The rider's quoted road km/min first, so the offer and the rider's screen
+  // say the same thing (run 46750844551 #12: 8.9 km/22 min vs 9.5 km/15 min).
   const roadKm =
-    Number.isFinite(trip.route?.distanceKm) && trip.route.distanceKm > 0
-      ? trip.route.distanceKm
-      : haversineKm(fromLat, fromLng, toLat, toLng) * 1.3;
+    Number.isFinite(trip.pricedDistanceKm) && trip.pricedDistanceKm > 0
+      ? trip.pricedDistanceKm
+      : Number.isFinite(trip.route?.distanceKm) && trip.route.distanceKm > 0
+        ? trip.route.distanceKm
+        : haversineKm(fromLat, fromLng, toLat, toLng) * 1.3;
   const tripKm = Math.round(roadKm * 10) / 10;
-  const tripMinutes = Math.max(1, Math.round((roadKm / 24) * 60));
+  const tripMinutes = Number.isFinite(trip.pricedDurationMin) && trip.pricedDurationMin > 0
+    ? trip.pricedDurationMin
+    : Math.max(1, Math.round((roadKm / 24) * 60));
 
   const toRad = (d) => (d * Math.PI) / 180;
   const dLng = toRad(toLng - fromLng);
@@ -647,7 +653,7 @@ async function offerNext(tripId) {
         id: true, status: true, tier: true, version: true, confirmedSeats: true,
         pickupLat: true, pickupLng: true, pickupAddress: true,
         dropoffLat: true, dropoffLng: true, dropoffAddress: true,
-        commissionRate: true,
+        commissionRate: true, pricedDistanceKm: true, pricedDurationMin: true,
         // A route trip's endpoints live on the Route; its own pickup/dropoff
         // columns are NULL. Selecting only the Trip columns is why the offer
         // card rendered two em-dashes where the ride should have been.
@@ -1240,7 +1246,7 @@ async function refreshHeldOffer(tripId) {
     prisma.trip.findUnique({
       where: { id: tripId },
       select: {
-        commissionRate: true,
+        commissionRate: true, pricedDistanceKm: true, pricedDurationMin: true,
         pickupLat: true, pickupLng: true, pickupAddress: true,
         route: { select: { originName: true, originLat: true, originLng: true } },
         bookings: {
@@ -1346,7 +1352,7 @@ async function listSearchesForDriver(driverId, { limit = 10 } = {}) {
         dropoffLat: true,
         dropoffLng: true,
         dropoffAddress: true,
-        commissionRate: true,
+        commissionRate: true, pricedDistanceKm: true, pricedDurationMin: true,
         // A route trip carries its endpoints on the Route, not on the Trip —
         // `pickupAddress` and `dropoffAddress` are both NULL on every one of
         // them. Reading only the Trip columns is what rendered "Destination

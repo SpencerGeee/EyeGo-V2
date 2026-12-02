@@ -37,6 +37,8 @@ import {
   planCamera,
   setCameraKey,
   paddingForSheet,
+  paddingForSheetTop,
+  MIN_FIT_PX,
   shouldAutoResume,
   shouldReleaseToUser,
   MIN_BOUNDS_SPAN_DEG,
@@ -305,6 +307,11 @@ describe('sheet-aware padding', () => {
     lt(p.paddingBottom!, 800);
     const nan = paddingForSheet({ screenHeight: 800, sheetFraction: NaN, safeTop: 47 });
     assert.equal(Number.isFinite(nan.paddingBottom!), true);
+  });
+
+  test('an SE-tall sheet still leaves a box to fit the route into (run 46750844551 #6)', () => {
+    const p = paddingForSheetTop({ screenHeight: 667, sheetTop: 60, safeTop: 20 });
+    assert.ok(667 - p.paddingTop! - p.paddingBottom! >= MIN_FIT_PX);
   });
 });
 

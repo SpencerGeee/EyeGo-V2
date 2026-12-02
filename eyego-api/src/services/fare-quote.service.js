@@ -55,6 +55,8 @@ const standingService = require('./standing.service');
  */
 
 const QUOTE_TTL_SECONDS = parseInt(process.env.FARE_QUOTE_TTL_SECONDS, 10) || 120;
+/** How long a re-quote of the same trip returns the first price (see createQuote). */
+const PRICE_LOCK_SECONDS = parseInt(process.env.FARE_PRICE_LOCK_SECONDS, 10) || 900;
 
 /**
  * The HMAC key.
@@ -372,7 +374,49 @@ async function createQuote({
     0,
     Math.min(rawDiscount, Math.floor(listPricePesewas * 0.3)),
   );
-  const amountPesewas = listPricePesewas - loyaltyDiscountPesewas;
+  /**
+   * THE PRICE A RIDER WAS SHOWN IS THE PRICE THEY PAY, FOR PRICE_LOCK_SECONDS.
+   *
+   * Run 46750844551 #4/#8/#9: one ride showed 52.66, 52.64, 52.78 and 52.80.
+   * Each was an honest re-quote — the shown quote expired on Review, then a
+   * lapsed search's "Try again" re-priced with live traffic — but four numbers
+   * for one trip read as a bait and switch. Every quote path routes through
+   * here, so the lock lives here: the same rider asking for the same trip
+   * (same tier, party, extras; pickup within 150 m, drop-off within 50 m) gets
+   * the first price back until the lock lapses.
+   */
+  const lockKey = userId
+    ? `fare:lock:${userId}:${tier}:${seatCount}:${doorstepPickup ? 1 : 0}:${heavyLoad ? 1 : 0}`
+    : null;
+  let p = null;
+  if (lockKey) {
+    const held = await redis.get(lockKey).then((raw) => (raw ? JSON.parse(raw) : null)).catch(() => null);
+    if (
+      held &&
+      haversineMeters(held.dropoffLat, held.dropoffLng, dropoffLat, dropoffLng) < 50 &&
+      haversineMeters(held.pickupLat, held.pickupLng, pickupLat, pickupLng) < 150
+    ) {
+      p = held.price;
+    }
+  }
+  if (!p) {
+    p = {
+      distanceKm,
+      surgeMultiplier,
+      doorstepDetourKm,
+      amountPesewas: listPricePesewas - loyaltyDiscountPesewas,
+      listPricePesewas,
+      loyaltyDiscountPesewas,
+      breakdown: fare,
+      durationMin: route?.durationMin ?? null,
+    };
+    if (lockKey) {
+      await redis
+        .set(lockKey, JSON.stringify({ pickupLat, pickupLng, dropoffLat, dropoffLng, price: p }), 'EX', PRICE_LOCK_SECONDS)
+        .catch(() => null);
+    }
+  }
+  const { amountPesewas } = p;
 
   const expiresAtMs = Date.now() + QUOTE_TTL_SECONDS * 1000;
   const priced = {
@@ -384,20 +428,20 @@ async function createQuote({
     dropoffLng,
     seatCount,
     doorstepPickup,
-    doorstepDetourKm,
+    doorstepDetourKm: p.doorstepDetourKm,
     heavyLoad,
-    distanceKm,
-    surgeMultiplier,
+    distanceKm: p.distanceKm,
+    surgeMultiplier: p.surgeMultiplier,
     amountPesewas,
-    listPricePesewas,
-    loyaltyDiscountPesewas,
+    listPricePesewas: p.listPricePesewas,
+    loyaltyDiscountPesewas: p.loyaltyDiscountPesewas,
     standingBand,
   };
   const quoteId = sign(canonicalInputs(priced));
 
   await redis.set(
     quoteKey(quoteId),
-    JSON.stringify({ ...priced, expiresAtMs, breakdown: fare }),
+    JSON.stringify({ ...priced, expiresAtMs, breakdown: p.breakdown, durationMin: p.durationMin ?? null }),
     'EX',
     QUOTE_TTL_SECONDS,
   );
@@ -406,9 +450,9 @@ async function createQuote({
     quoteId,
     amountPesewas,
     currency: 'GHS',
-    distanceKm,
-    surgeMultiplier,
-    breakdown: fare,
+    distanceKm: p.distanceKm,
+    surgeMultiplier: p.surgeMultiplier,
+    breakdown: p.breakdown,
     /**
      * What the ride would have cost, and what standing saved.
      *
@@ -419,10 +463,10 @@ async function createQuote({
      * changes nobody's behaviour, which defeats the point of tying it to
      * cancellations in the first place.
      */
-    listPricePesewas,
-    loyaltyDiscountPesewas,
+    listPricePesewas: p.listPricePesewas,
+    loyaltyDiscountPesewas: p.loyaltyDiscountPesewas,
     standingBand,
-    doorstepDetourKm,
+    doorstepDetourKm: p.doorstepDetourKm,
     /**
      * What the server decided about the pin, so the seats-and-extras page can
      * state it instead of asking. `kerbPickup` is non-null only when the rider
@@ -434,7 +478,7 @@ async function createQuote({
     kerbPickup,
     pickupLat,
     pickupLng,
-    durationMin: route?.durationMin ?? null,
+    durationMin: p.durationMin ?? route?.durationMin ?? null,
     /**
      * The road the price was measured along, so the ride picker can draw it.
      *

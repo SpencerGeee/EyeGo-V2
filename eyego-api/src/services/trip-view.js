@@ -35,7 +35,7 @@ const TRIP_INCLUDE = Object.freeze({
     },
   },
   vehicle: {
-    select: { id: true, plateNumber: true, make: true, model: true, year: true, tier: true },
+    select: { id: true, plateNumber: true, make: true, model: true, year: true, tier: true, colour: true },
   },
   /**
    * The route's own endpoints, which the snapshot falls back to for a group/bus
@@ -372,6 +372,8 @@ function buildTripSnapshot(trip, viewer = {}) {
           model: trip.vehicle.model,
           year: trip.vehicle.year,
           tier: trip.vehicle.tier,
+          // Riders spot the car by colour first (run 46750844551 #15).
+          color: trip.vehicle.colour ?? null,
         }
       : null,
     /**

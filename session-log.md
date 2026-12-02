@@ -626,3 +626,16 @@ Decisions:
 - Splash/onboarding/auth keep Geist + #4be277 (user chose consistency over prompt fonts).
 Rejected: Reanimated 4.2 shared-element transitions (flagged not-for-production); @gorhom/bottom-sheet (second sheet system).
 Open: device test everything; push needs approval.
+
+## 2026-12-02 [saved]
+Goal: verify core-ride agent run 46750844551, fix what blocked it.
+Decisions:
+- Judge agent runs from api.log writes, not progress.md; agent stops updating progress under load.
+- Offer rail drains via scaleX not width %; width re-ran layout every frame while card up.
+- Harness restarts Postgres via 20 s pg_isready watchdog and collects its log; DB died mid-run with no trace.
+Rejected: blaming dispatch for lapsed offers — server delivered and acked every offer in under 5 s.
+- Price drift = 120 s quote expiry + re-quotes; fixed with a 15 min server price lock per user+trip shape (fare:lock:*), not a longer quote TTL.
+- Trip pins quoted road km/min (pricedDistanceKm/pricedDurationMin); offer card + driver summary read them so both apps agree.
+- Camera keeps a 160 px fit window; SE sheet padding left ~30 px and MapLibre went to zoom 23 (blank map).
+Rejected: share-link localhost (harness API_URL, not a bug); #1 launch timeout (harness, second open works).
+Open: #10/#11 rider ETA + marker frozen on approach — server relay/ETA verified firing; needs rerun ([eta] sent log). Rerun core-ride after push.

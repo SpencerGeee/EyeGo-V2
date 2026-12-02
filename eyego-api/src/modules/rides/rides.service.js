@@ -459,6 +459,8 @@ async function requestRide(userId, body) {
           requestedAt: new Date(),
           baseFarePesewas: quote.breakdown.baseFarePesewas,
           perKmRatePesewas: quote.breakdown.perKmRatePesewas,
+          pricedDistanceKm: Number.isFinite(quote.distanceKm) ? quote.distanceKm : null,
+          pricedDurationMin: Number.isFinite(quote.durationMin) ? Math.max(1, Math.round(quote.durationMin)) : null,
           surgeMultiplier: quote.surgeMultiplier,
           commissionRate: quote.breakdown.commissionRate,
           // The rest of the price lock. Without these two the fees were read

@@ -284,7 +284,7 @@ function AssignedStageImpl() {
                   name={driver.name}
                   photo={driver.photo}
                   plate={vehicle?.plate ?? null}
-                  car={vehicle ? `${vehicle.make} ${vehicle.model}`.trim() : null}
+                  car={vehicle ? `${(vehicle as any).color ?? ""} ${vehicle.make} ${vehicle.model}`.trim() : null}
                   unread={unreadChats}
                   onCall={driver.phone || driver.callable ? handleCall : undefined}
                   onChat={() => tripId && goDeeper(`/ride/${tripId}/chat` as Href)}

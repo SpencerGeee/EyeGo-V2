@@ -211,13 +211,19 @@ export default function RateTipScreen() {
         ratedRef.current = true;
       }
       if (finalTipPesewas > 0) {
-        await bookingsApi.tip(resolvedBookingId, { amountPesewas: finalTipPesewas, phone: user?.phone });
+        const r: any = await bookingsApi.tip(resolvedBookingId, { amountPesewas: finalTipPesewas, phone: user?.phone });
+        const body = r?.data?.data ?? r?.data ?? {};
+        return { tipSettled: body.status === 'success' };
       }
+      return { tipSettled: false };
     },
-    onSuccess: () => {
-      // A tip is a MoMo charge: nothing moves until the rider approves the
-      // prompt, so say so instead of leaving silently.
-      if (finalTipPesewas > 0) {
+    onSuccess: (res) => {
+      if (finalTipPesewas > 0 && res?.tipSettled) {
+        // Already settled (no prompt to wait for): say it landed.
+        notify('Tip sent', `${formatGhs(finalTipPesewas)} is on its way to your driver. Thank you!`, { tone: 'success', duration: 7000 });
+      } else if (finalTipPesewas > 0) {
+        // A tip is a MoMo charge: nothing moves until the rider approves the
+        // prompt, so say so instead of leaving silently.
         notify('Approve the prompt on your phone', `Your ${formatGhs(finalTipPesewas)} tip is sent once you approve it.`, {
           tone: 'info',
           duration: 7000,

@@ -198,7 +198,7 @@ function TrackingStageImpl() {
                   say so, or it reads as a silent price rise (run 45973299381 #26). */}
               {((snapshot?.fare as { waitFeePesewas?: number } | undefined)?.waitFeePesewas ?? 0) > 0 && (
                 <Text variant="bodySmall" color={colors.onSurfaceVariant}>
-                  Includes {formatGhs((snapshot!.fare as { waitFeePesewas: number }).waitFeePesewas)} waiting time at pickup
+                  Includes {formatGhs((snapshot!.fare as unknown as { waitFeePesewas: number }).waitFeePesewas)} waiting time at pickup
                 </Text>
               )}
               <View style={styles.actions}>

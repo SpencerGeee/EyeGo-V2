@@ -44,11 +44,15 @@ export function DriverStrip({
             <Text style={s.plateText} numberOfLines={1}>{plate}</Text>
           </View>
         ) : null}
+        {/* The name gets its own line: sharing it with the plate cut
+            "Kwame Mensah…" on an SE (run 46750844551 #18). */}
         <Text style={s.name} numberOfLines={1}>
           {name}
-          {!emphasisePlate && plate ? <Text style={s.sub}>{`  ·  ${plate}`}</Text> : null}
         </Text>
-        {car ? <Text style={s.sub} numberOfLines={1}>{car}</Text> : null}
+        {(() => {
+          const sub = [!emphasisePlate ? plate : null, car].filter(Boolean).join('  ·  ');
+          return sub ? <Text style={s.sub} numberOfLines={1}>{sub}</Text> : null;
+        })()}
       </View>
       {onChat ? (
         <Pressable onPress={onChat} hitSlop={6} style={s.btn} accessibilityRole="button" accessibilityLabel={unread > 0 ? `Message driver, ${unread} unread` : 'Message driver'}>

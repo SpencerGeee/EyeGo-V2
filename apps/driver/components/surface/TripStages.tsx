@@ -202,7 +202,8 @@ export function TripStages({
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>{headline.title}</Text>
             <Text variant="bodySmall" color={colors.onSurfaceVariant} numberOfLines={1}>
-              {headline.sub}
+              {/* Who you are fetching, on the collapsed card (run 46750844551 #15). */}
+              {isHailed && passengers[0]?.name ? `${passengers[0].name} · ${headline.sub}` : headline.sub}
             </Text>
             {/* Waiting at a hailed pickup is paid — show the clock it runs on. */}
             {stage === 'arrived' && isHailed && (
@@ -228,6 +229,21 @@ export function TripStages({
             </View>
           ) : null}
         </View>
+
+        {/* Unread chat on the default driving view, not only behind Show more (run 46750844551 #14). */}
+        {chatBadge > 0 ? (
+          <Pressable
+            onPress={() => goDeeper({ pathname: '/(trip)/chat/[id]', params: { id: trip.id } } as never)}
+            accessibilityRole="button"
+            accessibilityLabel={`${chatBadge} new message${chatBadge === 1 ? '' : 's'}. Open chat`}
+            style={[styles.moreRow, { backgroundColor: colors.primary, borderRadius: radii.xl, paddingHorizontal: spacing.md }]}
+          >
+            <Ionicons name="chatbubble-ellipses" size={16} color={colors.onPrimary} />
+            <Text variant="bodySmall" color={colors.onPrimary} style={{ flex: 1 }}>
+              {chatBadge} new message{chatBadge === 1 ? '' : 's'} · Reply
+            </Text>
+          </Pressable>
+        ) : null}
 
         {/* What the rider asked — the gate, the quiet ride — while there is a pickup to make. */}
         {(stage === 'enroute' || stage === 'arrived') && isHailed && (

@@ -299,7 +299,10 @@ export default function RatePassengersScreen() {
                 key={star}
                 onPress={() => handleStarPress(star)}
                 hitSlop={6}
-               accessibilityRole="button">
+                accessibilityRole="button"
+                // VoiceOver read five identical '★' (run 46750844551 #22).
+                accessibilityLabel={`Rate ${star} star${star === 1 ? '' : 's'}`}
+                accessibilityState={{ selected: currentRating === star }}>
                 <Text style={[styles.star, { color: (currentRating >= star ? '#F59E0B' : colors.outlineVariant) }]}>
                   ★
                 </Text>
@@ -358,7 +361,11 @@ export default function RatePassengersScreen() {
           </Entrance>
         )}
 
-        {/* CTA */}
+      </KeyboardAwareScrollView>
+
+      {/* Pinned, not at the end of the scroll: the tags pushed Finish below the
+          screen (run 46750844551 #22). */}
+      <View style={{ paddingHorizontal: spacing.xl, paddingBottom: spacing.md, gap: spacing.xs }}>
         <Button
           label={
             submitRating.isPending
@@ -381,7 +388,7 @@ export default function RatePassengersScreen() {
             Skip — go to home
           </Text>
         </Pressable>
-      </KeyboardAwareScrollView>
+      </View>
     </SafeAreaView>
   );
 }

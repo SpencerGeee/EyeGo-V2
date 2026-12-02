@@ -486,9 +486,11 @@ export default function TripChatScreen() {
     </Pressable>
   ), [styles, colors, privateRecipientId, setPrivateRecipientId, setPrivateRecipientName]);
 
+  // One passenger = a 1:1 ride: no Group/Private split, no 'broadcast' (run 46750844551 #13).
+  const soloName = activePassengers.length === 1 ? (activePassengers[0] as any).user?.name || 'your passenger' : null;
   const chatPlaceholder = isPrivate
     ? `Message ${privateRecipientName || 'passenger'}…`
-    : 'Broadcast to all passengers…';
+    : soloName ? `Message ${soloName}…` : 'Broadcast to all passengers…';
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -514,7 +516,7 @@ export default function TripChatScreen() {
           </Text>
           <Text variant="caption" color={colors.onSurfaceVariant}>
             {chatMode === 'group'
-              ? 'All Passengers'
+              ? soloName ?? 'All Passengers'
               : privateRecipientId
                 ? `Private · Seat ${activePassengers.find((p: any) => p.user?.id === privateRecipientId)?.seatNumber ?? '—'}`
                 : 'Choose a passenger'}
@@ -529,7 +531,7 @@ export default function TripChatScreen() {
       </View>
 
       {/* Group / Private tabs — hidden when navigated directly into a private chat */}
-      {!urlPrivate && (
+      {!urlPrivate && !soloName && (
         <View style={styles.tabRow}>
           <Pressable
             style={[styles.tab, chatMode === 'group' && styles.tabActive]}

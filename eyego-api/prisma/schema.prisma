@@ -558,6 +558,10 @@ model Trip {
   // were already doing — see `pinnedRatesFor` in fare.calculator.js.
   baseFarePesewas  Int
   perKmRatePesewas Int
+  /// Road km / minutes the rider was quoted on (on-demand). One source for the
+  /// offer card, the rider and the driver summary (run 46750844551 #12/#20).
+  pricedDistanceKm  Float?
+  pricedDurationMin Int?
   bookingFeeRate       Float?
   platformFeePesewas   Int?
   // Dimensionless multipliers/ratios stay Float — they are not money and

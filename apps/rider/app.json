@@ -33,6 +33,7 @@
       "infoPlist": {
         "CADisableMinimumFrameDuration": true,
         "NSLocationWhenInUseUsageDescription": "EyeGo needs your location to show nearby rides.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "EyeGo shares your live location with your emergency contacts during an SOS, even if you leave the app.",
         "NSCameraUsageDescription": "EyeGo needs camera access to update your profile photo and scan Send Money QR codes.",
         "NSPhotoLibraryUsageDescription": "EyeGo needs photo library access to update your profile photo.",
         "NSContactsUsageDescription": "Allow EyeGo to access your contacts to add an emergency contact.",
@@ -169,7 +170,8 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "EyeGo needs your location to show nearby rides."
+          "locationWhenInUsePermission": "EyeGo needs your location to show nearby rides.",
+          "locationAlwaysAndWhenInUsePermission": "EyeGo shares your live location with your emergency contacts during an SOS, even if you leave the app."
         }
       ],
       [

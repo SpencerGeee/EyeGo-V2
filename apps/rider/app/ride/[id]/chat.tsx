@@ -23,6 +23,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { useAuthStore } from '../../../stores/auth.store';
 import { useShallow } from 'zustand/react/shallow';
 import { useRideStore } from '../../../stores/ride.store';
+import { useTripStore } from '../../../stores/trip.store';
 import { useTripCall } from '../../../hooks/useTripCall';
 import { fonts, fontSizes, spacing, radii, withOpacity, springs } from '@eyego/config';
 import { useColors, Colors } from '../../../utils/useColors';
@@ -117,6 +118,8 @@ export default function ChatScreen() {
   // Group = broadcast to driver + all riders. Private = 1-on-1 thread with the
   // driver (parity with the driver app's Group/Private chat tabs).
   const [chatMode, setChatMode] = useState<'group' | 'private'>('group');
+  // A hailed ride is you and the driver: no Group/Private split (run 46750844551 #13).
+  const soloRide = useTripStore((s) => s.snapshot?.tripId === id && s.snapshot?.isOnDemand === true);
   const isPrivateMode = chatMode === 'private';
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isTypingRef = useRef(false);
@@ -658,7 +661,7 @@ export default function ChatScreen() {
       </View>
 
       {/* Group / Private tabs — mirrors the driver chat */}
-      <View style={styles.tabRow}>
+      {!soloRide && <View style={styles.tabRow}>
         <Pressable
           style={[styles.tab, chatMode === 'group' && styles.tabActive]}
           onPress={() => setChatMode('group')}
@@ -673,7 +676,7 @@ export default function ChatScreen() {
           <Ionicons name="lock-closed-outline" size={14} color={chatMode === 'private' ? colors.primary : colors.onSurfaceVariant} />
           <Text style={[styles.tabText, { color: chatMode === 'private' ? colors.primary : colors.onSurfaceVariant }]}>Private</Text>
         </Pressable>
-      </View>
+      </View>}
 
       {/*
         FlashList and the input bar used to be siblings, with only the input

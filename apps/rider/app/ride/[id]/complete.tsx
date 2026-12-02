@@ -356,19 +356,8 @@ export default function TripCompleteScreen() {
   });
   const alreadyRated = (myRating?.stars ?? 0) > 0;
 
-  const [autoAdvance, setAutoAdvance] = useState(true);
-  useEffect(() => {
-    // Never funnel a rider into rating something they have already rated — the
-    // picker would open on their own verdict with no way to act on it.
-    if (!id || isViewOnly || !autoAdvance || alreadyRated) return;
-    const timer = setTimeout(() => {
-      if (!navigated.current) {
-        navigated.current = true;
-        goDeeper(`/ride/${id}/rate-tip${bookingId ? `?bookingId=${bookingId}` : ''}` as Href);
-      }
-    }, 8000);
-    return () => clearTimeout(timer);
-  }, [id, bookingId, router, isViewOnly, autoAdvance, alreadyRated]);
+  // No auto-advance to Rate: an 8 s timer took the receipt away before a rider
+  // (or the test agent) had read it — "no receipt at any point" (run 46750844551 #21).
 
   const handleRateAndTip = useCallback(() => {
     navigated.current = true;
@@ -505,9 +494,6 @@ export default function TripCompleteScreen() {
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
-        // Any touch means the rider is reading — see `autoAdvance`.
-        onScrollBeginDrag={() => setAutoAdvance(false)}
-        onTouchStart={() => setAutoAdvance(false)}
       >
         {/* Checkmark icon */}
         <MotiView

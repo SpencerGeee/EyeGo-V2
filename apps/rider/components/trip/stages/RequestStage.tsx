@@ -1576,7 +1576,11 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
             <Button label="Keep searching" onPress={() => setConfirmCancel(false)} disabled={cancelling} style={{ flex: 1.3 }} />
           </View>
         </View>
-      ) : null
+      ) : (
+        // On the peek, not one drag up: the collapsed sheet had no way out of a
+        // search (run 46750844551 #5).
+        <Button label="Cancel request" variant="ghost" onPress={() => setConfirmCancel(true)} style={{ width: '100%' }} />
+      )
     ) : (status === 'timeout' || (status === 'error' && !conflict)) && journeyRef.current ? (
       <View style={styles.endActions}>
         <Button label={tryAgainLabel} onPress={tryAgain} style={{ width: '100%' }} />
@@ -1659,7 +1663,6 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
             <ActionTile icon="location-outline" label={movingPickup ? 'Moving…' : 'Edit pickup'} onPress={editPickup} disabled={movingPickup} tone={colors.onSurface} styles={styles} />
           )}
           <ActionTile icon="share-outline" label="Share" onPress={() => void shareSearchingTrip(snapshot?.shortId, destinationLabel)} tone={colors.onSurface} styles={styles} />
-          <ActionTile icon="close" label="Cancel" onPress={() => setConfirmCancel(true)} tone={colors.error} styles={styles} />
         </View>
       ) : null}
     </>

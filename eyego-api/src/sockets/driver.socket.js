@@ -615,6 +615,9 @@ module.exports = function registerDriverSocket(io, driverNamespace) {
 
       io.of('/passenger').to(TRIP_ROOM(tripId)).emit('trip:eta', etaPayload);
       driverNamespace.to(TRIP_ROOM(tripId)).emit('trip:eta', etaPayload);
+      // At most one line per driver per ETA_INTERVAL_MS. Run 46750844551 #10
+      // reported a frozen ETA and nothing on the server could say what was sent.
+      logger.info('[eta] sent', { tripId, leg: route.leg, min: etaPayload.etaMinutes, km: etaPayload.distanceKm, src: route.source });
 
       // A separate, narrower event so a client can redraw the line without
       // having to treat every ETA tick as a geometry change. The driver app

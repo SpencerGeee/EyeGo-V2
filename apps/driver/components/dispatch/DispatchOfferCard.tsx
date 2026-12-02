@@ -704,6 +704,14 @@ export function DispatchOfferCard({
                 </View>
               </Animated.View>
             ) : null}
+            {/* Where it goes, without expanding (run 46750844551 #12). The area
+                only — the first part of the address — or the heading when the
+                server withholds the drop-off. */}
+            {peek && (offer.dropoffAddress || offer.dropoffBearing) ? (
+              <Text style={[styles.factSub, { color: colors.onSurfaceVariant }]} numberOfLines={1}>
+                {offer.dropoffAddress ? `To ${offer.dropoffAddress.split(',')[0].trim()}` : `Heading ${offer.dropoffBearing}`}
+              </Text>
+            ) : null}
           </>
         }
         half={
