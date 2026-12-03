@@ -173,7 +173,7 @@ export function present(o: AwayOutcome): Present | null {
     case 'OFFER_MISSED':
       return {
         icon: 'time-outline', tone: 'neutral', title: 'Missed a ride request',
-        body: 'The offer timed out before it was answered, so it went to another driver.',
+        body: 'The offer timed out before it was answered.',
         cta: 'Done', go: '/(tabs)/home',
       };
     case 'REPORT_RESOLVED':

@@ -112,6 +112,9 @@ export default function NotificationPreferencesScreen() {
               key={item.key}
               title={item.label}
               subtitle={item.hint}
+              checked={prefs[item.key]}
+              onPress={() => toggle(item.key, !prefs[item.key])}
+              disabled={item.locked}
               right={
                 <Switch
                   value={prefs[item.key]}

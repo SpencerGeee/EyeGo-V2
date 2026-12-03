@@ -120,12 +120,16 @@ export default function SettingsScreen() {
           icon="volume-high-outline"
           title="New ride alert"
           subtitle="Chime and vibrate while a ride is offered to you, until you answer."
+          checked={offerAlertsEnabled}
+          onPress={() => setOfferAlertsEnabled(!offerAlertsEnabled)}
           right={<Switch value={offerAlertsEnabled} onValueChange={setOfferAlertsEnabled} {...switchProps} />}
         />
         <ListRow
           icon="notifications-outline"
           title="Push notifications"
           subtitle="Trip updates, payouts and account notices."
+          checked={notificationsEnabled}
+          onPress={() => toggleNotifications(!notificationsEnabled)}
           right={<Switch value={notificationsEnabled} onValueChange={toggleNotifications} {...switchProps} />}
         />
       </ListSection>
@@ -135,6 +139,8 @@ export default function SettingsScreen() {
         <ListRow
           icon={theme === 'dark' ? 'moon-outline' : 'sunny-outline'}
           title="Dark mode"
+          checked={theme === 'dark'}
+          onPress={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
           right={<Switch value={theme === 'dark'} onValueChange={(v) => setTheme(v ? 'dark' : 'light')} {...switchProps} />}
         />
       </ListSection>

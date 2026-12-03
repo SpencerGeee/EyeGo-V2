@@ -30,6 +30,9 @@ export default function SettingsScreen() {
       ),
     onSettled: () => qc.invalidateQueries({ queryKey: ['user', 'preferences'] }),
   });
+  const toggleRide = (key: keyof RidePrefs) => saveRide.mutate({ ...ride, [key]: !ride[key] });
+  // The row owns the tap (checked + onPress): a live Switch in a plain row never
+  // received it, so Quiet ride / AC never saved (run 46960622790 #1).
   const rideSwitch = (key: keyof RidePrefs, label: string) => (
     <Switch
       value={!!ride[key]}
@@ -60,6 +63,8 @@ export default function SettingsScreen() {
         <ListRow
           icon="moon-outline"
           title="Dark mode"
+          checked={isDark}
+          onPress={() => setDark(!isDark)}
           right={
             <Switch
               value={isDark}
@@ -74,9 +79,9 @@ export default function SettingsScreen() {
       </ListSection>
 
       <ListSection title="Ride preferences" footer="Your driver sees these when they get your request.">
-        <ListRow icon="volume-mute-outline" title="Quiet ride" subtitle="Little or no conversation" right={rideSwitch('quiet', 'Quiet ride')} />
-        <ListRow icon="snow-outline" title="Air conditioning on" right={rideSwitch('ac', 'Air conditioning on')} />
-        <ListRow icon="briefcase-outline" title="Help with luggage" right={rideSwitch('luggage', 'Help with luggage')} />
+        <ListRow icon="volume-mute-outline" title="Quiet ride" subtitle="Little or no conversation" checked={!!ride.quiet} onPress={() => toggleRide('quiet')} right={rideSwitch('quiet', 'Quiet ride')} />
+        <ListRow icon="snow-outline" title="Air conditioning on" checked={!!ride.ac} onPress={() => toggleRide('ac')} right={rideSwitch('ac', 'Air conditioning on')} />
+        <ListRow icon="briefcase-outline" title="Help with luggage" checked={!!ride.luggage} onPress={() => toggleRide('luggage')} right={rideSwitch('luggage', 'Help with luggage')} />
       </ListSection>
 
       <ListSection title="Preferences">

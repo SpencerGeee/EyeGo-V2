@@ -243,6 +243,7 @@ function PerimeterDrain({
   const perimeter = 2 * (w + h) - 8 * r + 2 * Math.PI * r;
 
   const offset = useSharedValue(0);
+  const still = useReducedMotion(); // see CountdownRing: step, don't redraw per frame
   useEffect(() => {
     if (perimeter <= 0) return;
     cancelAnimation(offset);
@@ -252,12 +253,13 @@ function PerimeterDrain({
     }
     const left = Math.min(1, remaining / windowMs);
     offset.value = perimeter * (1 - left);
+    if (still) return;
     offset.value = withTiming(perimeter, { duration: remaining, easing: Easing.linear });
     return () => cancelAnimation(offset);
     // `nowMs` is the sheet's tick; re-arming on it would restart the drain
     // every 500 ms. The deadline and the box are what change the animation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expiresAtMs, windowMs, perimeter]);
+  }, [expiresAtMs, windowMs, perimeter, still, still ? nowMs : 0]);
 
   const animatedProps = useAnimatedProps(() => ({ strokeDashoffset: offset.value }));
 
@@ -426,9 +428,10 @@ export function DispatchOfferCard({
       return;
     }
     rail.value = Math.min(1, remaining / windowMs);
+    if (reducedMotion) return;
     rail.value = withTiming(0, { duration: remaining, easing: Easing.linear });
     return () => cancelAnimation(rail);
-  }, [offer.expiresAtServerMs, windowMs, rail]);
+  }, [offer.expiresAtServerMs, windowMs, rail, reducedMotion, reducedMotion ? nowMs : 0]);
   // scaleX, not width: a width % re-ran Yoga layout every frame for the whole
   // offer window, and the host stalled whenever the card was up (run 46750844551).
   const railStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: Math.max(0, rail.value) }] }));
@@ -699,7 +702,7 @@ export function DispatchOfferCard({
                   <Ionicons name="navigate" size={14} color={accent} />
                   <Text style={[styles.journeyText, { color: colors.onSurface }]} numberOfLines={1}>
                     {pickupLine}
-                    <Text style={[styles.journeyUnit, { color: colors.onSurfaceVariant }]}> away</Text>
+                    {/* No ' away': the half-row cut it to '4.8 km aw...' (run 46960622790 #5); the navigate icon says it. */}
                   </Text>
                 </View>
                 <View style={[styles.journeyRule, { backgroundColor: colors.outlineVariant }]} />
@@ -1122,7 +1125,7 @@ export function DispatchOfferCard({
               <Ionicons name="navigate" size={14} color={accent} />
               <Text style={[styles.journeyText, { color: colors.onSurface }]} numberOfLines={1}>
                 {pickupLine}
-                <Text style={[styles.journeyUnit, { color: colors.onSurfaceVariant }]}> away</Text>
+                {/* No ' away': the half-row cut it to '4.8 km aw...' (run 46960622790 #5); the navigate icon says it. */}
               </Text>
             </View>
             <View style={[styles.journeyRule, { backgroundColor: colors.outlineVariant }]} />

@@ -34,6 +34,11 @@ export default function PrivacyScreen() {
           icon="bug-outline"
           title="Crash reports"
           subtitle="Send anonymous crash details so we can fix them"
+          checked={crashReports}
+          onPress={() => {
+            setCrashReports(!crashReports);
+            setCrashReporting(!crashReports);
+          }}
           right={
             <Switch
               value={crashReports}

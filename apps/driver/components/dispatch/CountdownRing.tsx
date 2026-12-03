@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Stop } from 'react-native-svg';
 import Animated, {
   Easing,
+  useReducedMotion,
   cancelAnimation,
   useAnimatedProps,
   useSharedValue,
@@ -61,19 +62,24 @@ export function CountdownRing({
 
   // 1 = full window remaining, 0 = expired.
   const progress = useSharedValue(1);
+  // Reduce Motion: step on the sheet's tick instead of a per-frame SVG redraw.
+  // RNSVG repaints on the main thread every frame, which is the thread that
+  // serves touches and a11y; on a starved host the offer could not be swiped
+  // (run 46960622790 #3).
+  const still = useReducedMotion();
 
   useEffect(() => {
     const remaining = Math.max(0, expiresAtMs - nowMs);
     const start = windowMs > 0 ? Math.min(1, remaining / windowMs) : 0;
     cancelAnimation(progress);
     progress.value = start;
-    if (remaining <= 0) return;
+    if (remaining <= 0 || still) return;
     // Linear, because time is linear. An eased countdown lies about how much
     // of it is left, and a driver decides on that number.
     progress.value = withTiming(0, { duration: remaining, easing: Easing.linear });
     return () => cancelAnimation(progress);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expiresAtMs, windowMs]);
+  }, [expiresAtMs, windowMs, still, still ? nowMs : 0]);
 
   const animatedProps = useAnimatedProps(() => ({
     strokeDashoffset: circumference * (1 - progress.value),

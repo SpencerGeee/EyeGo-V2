@@ -114,7 +114,12 @@ function TripItem({ booking, colors, styles }: { booking: any; colors: Colors; s
     coordLabel(booking.trip?.dropoffLat, booking.trip?.dropoffLng) ??
     'Destination';
   const departureTime = booking.trip?.departureTime ?? booking.departureTime ?? booking.createdAt;
-  const fare = booking.fareAmountPesewas ?? booking.totalFare;
+  // A request nobody took was never charged; its quoted fare read like a payment
+  // (run 46960622790 #8).
+  const fare =
+    booking.status === 'EXPIRED' || booking.status === 'NO_DRIVERS_FOUND'
+      ? 'Not charged'
+      : booking.fareAmountPesewas ?? booking.totalFare;
 
   // MORPH FIX: the source id was keyed on the BOOKING id while /ride/[id]'s
   // MorphTarget is keyed on the TRIP id (`ride-card-${id}`, and `id` there is

@@ -78,6 +78,8 @@ export default function BusinessProfileScreen() {
         <ListRow
           icon="briefcase-outline"
           title="Business rides"
+          checked={on}
+          onPress={() => setOn(!on)}
           right={
             <Switch
               value={on}
