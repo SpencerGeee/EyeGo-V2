@@ -507,13 +507,29 @@ export function TripStatusListener() {
 
         if (!isOnTripSurface) {
           // User is on home/trips/etc — push them to the trip complete screen
+          // The FRAME names the trip; the in-memory booking often does not (an
+          // on-demand booking has no tripId until hydrated), which sent the rider
+          // to `/ride/undefined/complete` — a blank receipt and a rating that
+          // could never find its booking (agent run 47116823743 #1, #3).
           const booking = activeBookingRef.current;
-          const bookingId = safeRead(booking, 'id') ?? '';
-          const tId = safeRead(booking, 'tripId') ?? safeRead(selectedTripRef.current, 'id');
+          const storeSnap = useTripStore.getState().snapshot as any;
+          const bookingId =
+            safeRead(booking, 'id') ??
+            (data as any)?.snapshot?.booking?.id ??
+            (data as any)?.snapshot?.myBooking?.id ??
+            storeSnap?.booking?.id ??
+            '';
+          const tId =
+            frameTripId ??
+            (data as any)?.snapshot?.tripId ??
+            storeSnap?.tripId ??
+            safeRead(booking, 'tripId') ??
+            safeRead(selectedTripRef.current, 'id');
 
           showBanner('You have arrived! Rate your trip', 'checkmark-circle');
           setTimeout(() => {
             disconnectSocket();
+            if (!tId) return router.replace('/(tabs)/activity' as Href);
             goDeeper(
               `/ride/${tId}/complete${bookingId ? `?bookingId=${bookingId}` : ''}` as Href
             );

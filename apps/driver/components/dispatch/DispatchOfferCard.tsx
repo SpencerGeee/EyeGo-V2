@@ -526,6 +526,9 @@ export function DispatchOfferCard({
   const chips = Array.isArray(card?.chips) ? card.chips.filter((c) => typeof c === 'string' && c.length > 0).slice(0, 4) : [];
 
   const pickupKm = offer.pickupRoadKm ?? kmBetween(driverAt, offer.pickup);
+  // A straight line is not the drive: one parked driver was offered '1.2 km', then
+  // '4.8 km' by road for the same ride (run 47116823743 #7). Say which it is.
+  const pickupRouted = offer.pickupRoadKm != null;
   const rideKm = kmBetween(offer.pickup, offer.dropoff);
   const etaMin = offer.etaSeconds != null ? Math.max(1, Math.round(offer.etaSeconds / 60)) : null;
   /** The ride's own length — server road km first, the straight line only as a fallback. */
@@ -548,7 +551,7 @@ export function DispatchOfferCard({
    */
   const ratePerKm =
     earnings != null && tripKm != null && tripKm > 0
-      ? earnings / (tripKm + (pickupKm ?? 0))
+      ? earnings / (tripKm + (pickupRouted ? pickupKm ?? 0 : 0))
       : null;
 
   /**
@@ -568,7 +571,7 @@ export function DispatchOfferCard({
   ].filter(Boolean) as string[];
   const boost = offer.boostPesewas != null && offer.boostPesewas > 0 ? offer.boostPesewas : null;
   const pickupLine =
-    [etaMin != null ? `${etaMin} min` : null, pickupKm != null ? `${pickupKm.toFixed(1)} km` : null]
+    [etaMin != null ? `${etaMin} min` : null, pickupKm != null ? `${pickupRouted ? '' : '≈'}${pickupKm.toFixed(1)} km` : null]
       .filter(Boolean)
       .join(' · ') || 'Nearby';
   const tripLine =

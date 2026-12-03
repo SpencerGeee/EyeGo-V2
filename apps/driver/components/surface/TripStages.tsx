@@ -228,6 +228,20 @@ export function TripStages({
               <Text variant="caption" color={colors.onPrimary}>min</Text>
             </View>
           ) : null}
+          {/* On the collapsed card, not only in the actions below the fold:
+              the driver never found a way to navigate (run 47116823743 #4). */}
+          {isDriving ? (
+            <Pressable
+              onPress={onNavigate ?? handleNavigate}
+              hitSlop={8}
+              style={[styles.etaBadge, { marginLeft: spacing.sm, backgroundColor: colors.surfaceContainerHigh }]}
+              accessibilityRole="button"
+              accessibilityLabel={stage === 'intrip' ? 'Navigate to the drop-off' : 'Navigate to the pickup'}
+            >
+              <Ionicons name="navigate" size={22} color={colors.primary} />
+              <Text variant="caption" color={colors.onSurface}>Go</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         {/* Unread chat on the default driving view, not only behind Show more (run 46750844551 #14). */}

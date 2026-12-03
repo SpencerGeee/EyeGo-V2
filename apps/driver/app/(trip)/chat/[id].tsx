@@ -6,6 +6,7 @@ import {
   TextInput,
   Platform,
   Pressable,
+  ScrollView,
   } from 'react-native';
 // The library's avoider, not React Native's. RN's `behavior="height"` has
 // nothing to shrink under edge-to-edge with adjustResize, so on Android it
@@ -28,6 +29,9 @@ import { useChatUnread } from '../../../stores/chatUnread.store';
 import { scheduleLocalNotification } from '../../../utils/notifications';
 import type { TripBooking } from '@eyego/types';
 import { clockTime } from '@eyego/utils';
+
+/** One tap while driving — the rider side has had these all along (run 47116823743 #20). */
+const QUICK_REPLIES = ['Arriving now 🚐', "I'm here 📍", 'Stuck in traffic, 5 min ⏱', 'Where exactly are you?'];
 
 interface Message {
   id: string;
@@ -332,8 +336,9 @@ export default function TripChatScreen() {
     }
   }, [id, messages.length]);
 
-  const sendMessage = async () => {
-    const trimmed = text.trim();
+  const sendMessage = async (quick?: unknown) => {
+    // `onSubmitEditing` hands us an event, a chip hands us its text.
+    const trimmed = (typeof quick === 'string' ? quick : text).trim();
     if (!trimmed) return;
     setText('');
 
@@ -625,6 +630,21 @@ export default function TripChatScreen() {
             leaves the composer hovering on a strip of background above the
             keys. */}
         {!(chatMode === 'private' && !privateRecipientId) && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            style={styles.quickRepliesScroll}
+            contentContainerStyle={styles.quickReplies}
+          >
+            {QUICK_REPLIES.map((reply) => (
+              <Pressable key={reply} onPress={() => void sendMessage(reply)} style={styles.quickReply} accessibilityRole="button">
+                <Text style={{ fontSize: 12, fontFamily: fonts.medium, color: colors.onSurface }}>{reply}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        )}
+        {!(chatMode === 'private' && !privateRecipientId) && (
           <View
             style={[
               styles.inputRow,
@@ -809,6 +829,16 @@ const makeStyles = (colors: DriverColors) =>
       fontSize: 10,
       lineHeight: 13,
       color: colors.onSurfaceVariant,
+    },
+    quickRepliesScroll: { flexGrow: 0, maxHeight: 52, borderTopWidth: 1, borderTopColor: colors.outlineVariant },
+    quickReplies: { paddingHorizontal: spacing.xl, paddingVertical: 10, gap: spacing.sm, alignItems: 'center' },
+    quickReply: {
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      backgroundColor: colors.surfaceContainerHigh,
+      borderRadius: radii.full,
+      borderWidth: 1,
+      borderColor: colors.outlineVariant,
     },
     inputRow: {
       flexDirection: 'row',

@@ -903,7 +903,7 @@ async function getTripHistory(driverId, page = 1, limit = 20) {
  * the driver app can tell the driver why they are not getting trips instead of
  * leaving them to guess.
  */
-async function recordPresence(driverId, { lat, lng, heading = 0, speed = 0 } = {}) {
+async function recordPresence(driverId, { lat, lng, heading = 0, speed = 0, ageMs } = {}) {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
     throw new AppError('A valid location is required.', 400, 'INVALID_LOCATION');
   }
@@ -931,7 +931,9 @@ async function recordPresence(driverId, { lat, lng, heading = 0, speed = 0 } = {
     return { inPool: false, reason: 'You are offline.', dispatchable: false };
   }
 
-  const payload = JSON.stringify({ lat, lng, heading, speed, timestamp: Date.now() });
+  // When the GPS took it, as in driver.socket.js (run 47116823743 #5).
+  const fixAgeMs = Number.isFinite(ageMs) ? Math.min(Math.max(0, ageMs), 3_600_000) : 0;
+  const payload = JSON.stringify({ lat, lng, heading, speed, timestamp: Date.now(), fixAt: Date.now() - fixAgeMs });
   const [supplyResult] = await Promise.all([
     supply.upsertDriver(driverId, lat, lng),
     redis.set(`driver:${driverId}:location`, payload, 'EX', 3600).catch(() => {}),
@@ -997,6 +999,8 @@ async function recordPresence(driverId, { lat, lng, heading = 0, speed = 0 } = {
   };
 }
 
+/** Farther than this from the pickup, on a fresh fix, "I have arrived" is refused (run 47116823743 #5). */
+const MANUAL_ARRIVE_MAX_M = 500;
 async function arriveAtPickup(driverId, tripId) {
   // The ownership `findFirst` that used to open this function is gone —
   // `requireDriverId` performs the same check inside the transaction, off the
@@ -1008,6 +1012,30 @@ async function arriveAtPickup(driverId, tripId) {
   // Was a bare `prisma.trip.update({ status: 'ARRIVED_AT_PICKUP' })` behind a
   // local, advisory guard. Now the one guarded write path: legality, actor
   // permission, version CAS, TripEvent and the realtime fan-out in one call.
+  /**
+   * A FRESH FIX FAR FROM THE PICKUP IS NOT AN ARRIVAL.
+   *
+   * Run 47116823743 #5: "I'm at the pickup" from 1.2 km away told the rider
+   * "your driver is here" and started the waiting fee. Only a fresh fix can
+   * refuse — no fix or a stale one lets the driver through, because a dead
+   * GPS must not strand a driver who really is at the kerb.
+   */
+  const fix = await redis.get(`driver:${driverId}:location`).then((r) => (r ? JSON.parse(r) : null)).catch(() => null);
+  if (fix && Number.isFinite(fix.fixAt) && Date.now() - fix.fixAt <= 60_000) {
+    const trip = await prisma.trip.findFirst({
+      where: { id: tripId, driverId },
+      select: { pickupLat: true, pickupLng: true, bookings: { where: seatOccupyingWhere(), select: { pickupLat: true, pickupLng: true } } },
+    });
+    const metres = trip ? routeGeometry.metersFromPickup(trip, { lat: fix.lat, lng: fix.lng }) : null;
+    if (metres != null && metres > MANUAL_ARRIVE_MAX_M) {
+      throw new AppError(
+        `You're about ${(metres / 1000).toFixed(1)} km from the pickup. Mark arrived when you get there.`,
+        409,
+        'TOO_FAR_FROM_PICKUP',
+      );
+    }
+  }
+
   const { trip: updated } = await tripState.applyTransition(tripId, 'ARRIVED_AT_PICKUP', {
     actor: tripState.ACTOR.DRIVER,
     actorId: driverId,
@@ -1108,9 +1136,17 @@ async function getTripById(driverId, tripId) {
     if (line && me) busRatio = require('../../services/trip-position.service').busRatioFor({ status: trip.status, driver: me }, line);
   }
 
+  // Tips live in the wallet ledger, not on the booking — the detail screen
+  // left them out of 'Total earned' (run 47116823743 #10).
+  const tips = await prisma.walletTransaction.aggregate({
+    where: { driverId, tripId, type: 'TIP' },
+    _sum: { amountPesewas: true },
+  }).catch(() => null);
+
   return {
     ...scrubBookingSecrets(attachFarePerSeat(trip)),
     busRatio,
+    tipPesewas: tips?._sum?.amountPesewas ?? 0,
     ratedUserIds: rated.map((r) => r.userId),
     ratedStarsByUserId: Object.fromEntries(rated.map((r) => [r.userId, r.stars])),
   };

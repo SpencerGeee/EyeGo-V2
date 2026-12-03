@@ -66,7 +66,8 @@ export function useUnreadNotifications() {
   const outcomes: AwayOutcome[] = (data as any)?.data?.data?.outcomes ?? [];
   const notifications = useMemo(
     // An already-rated ride needs nothing from the rider: it lands read.
-    () => outcomes.map((o) => toNotification(o, readIds.has(o.key) || (o.kind === 'COMPLETED' && !!o.rated))),
+    // Milestones are a record, not news: no badge for each step of a live ride.
+    () => outcomes.map((o) => toNotification(o, readIds.has(o.key) || o.kind.startsWith('MILESTONE_') || (o.kind === 'COMPLETED' && !!o.rated))),
     [outcomes, readIds],
   );
   const unreadCount = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);

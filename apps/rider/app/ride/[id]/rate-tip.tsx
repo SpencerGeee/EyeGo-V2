@@ -466,6 +466,14 @@ export default function RateTipScreen() {
               </View>
             </View>
 
+            {/* Where the money comes from, before it moves (run 47116823743 #8). */}
+            {finalTipPesewas > 0 && (
+              <Text style={[styles.tipBadgeText, { marginBottom: spacing.sm }]} accessibilityLiveRegion="polite">
+                {user?.phone
+                  ? `Charged by mobile money to ${String(user.phone).replace(/\d(?=\d{3})/g, '•')}. You approve it on your phone.`
+                  : 'Add a mobile money number in Payment to send a tip.'}
+              </Text>
+            )}
             <View style={styles.tipGrid}>
               {TIP_OPTIONS.map((opt, i) => {
                 const isSelected = selectedTipIndex === i;
@@ -552,8 +560,11 @@ export default function RateTipScreen() {
             label={
               submitFeedback.isPending
                 ? 'Submitting…'
-                : rating > 0 || finalTipPesewas > 0
+                : rating > 0 && !alreadyRated
                 ? `Submit${finalTipPesewas > 0 ? ` + Tip ${formatGhs(finalTipPesewas)}` : ''}`
+                : finalTipPesewas > 0
+                ? // No stars chosen: a tip only, not a rating (run 47116823743 #8).
+                  `Send tip ${formatGhs(finalTipPesewas)}`
                 : 'Finish'
             }
             onPress={handleFinish}

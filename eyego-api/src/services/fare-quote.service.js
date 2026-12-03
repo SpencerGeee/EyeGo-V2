@@ -56,7 +56,8 @@ const standingService = require('./standing.service');
 
 const QUOTE_TTL_SECONDS = parseInt(process.env.FARE_QUOTE_TTL_SECONDS, 10) || 120;
 /** How long a re-quote of the same trip returns the first price (see createQuote). */
-const PRICE_LOCK_SECONDS = parseInt(process.env.FARE_PRICE_LOCK_SECONDS, 10) || 900;
+// 30 min: must outlive a full search (~17 min) plus its "Try again" (run 47116823743 #6).
+const PRICE_LOCK_SECONDS = parseInt(process.env.FARE_PRICE_LOCK_SECONDS, 10) || 1800;
 
 /**
  * The HMAC key.
@@ -397,6 +398,10 @@ async function createQuote({
       haversineMeters(held.pickupLat, held.pickupLng, pickupLat, pickupLng) < 150
     ) {
       p = held.price;
+      // Sliding: a rider still asking for this trip keeps its price. A fixed
+      // 15 min lapsed mid-search, so "Try again" re-priced 60.81 → 61.00
+      // (run 47116823743 #6).
+      await redis.expire(lockKey, PRICE_LOCK_SECONDS).catch(() => null);
     }
   }
   if (!p) {

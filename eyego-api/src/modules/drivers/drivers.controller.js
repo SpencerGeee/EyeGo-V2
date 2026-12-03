@@ -48,12 +48,13 @@ const goOffline = async (req, res) => {
  * `driversService.recordPresence` for why this exists at all.
  */
 const presence = async (req, res) => {
-  const { lat, lng, heading, speed } = req.body;
+  const { lat, lng, heading, speed, ageMs } = req.body;
   const result = await driversService.recordPresence(req.user.userId, {
     lat: Number(lat),
     lng: Number(lng),
     heading: Number(heading) || 0,
     speed: Number(speed) || 0,
+    ageMs: Number(ageMs),
   });
   ok(res, result);
 };

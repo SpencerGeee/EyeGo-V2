@@ -230,7 +230,7 @@ export default function HomeScreen() {
     select: (r) => {
       const d = (r.data as any).data?.driver ?? (r.data as any).data;
       // Show the spendable wallet balance (matches earnings screen), not lifetime totalEarned.
-      return { balancePesewas: d?.walletBalancePesewas ?? d?.totalEarned ?? 0 };
+      return { balancePesewas: d?.walletBalancePesewas ?? d?.totalEarned ?? 0, serverOnline: d?.isOnline === true };
     },
     staleTime: 30_000,
   });
@@ -516,6 +516,22 @@ export default function HomeScreen() {
       else setOnlineError(msg);
     },
   });
+
+  /**
+   * A NEW SESSION RESUMES THE SHIFT THE SERVER STILL HAS OPEN.
+   *
+   * Signing in clears the local 'online' flag, but going offline is a decision
+   * and signing in again is not one: the driver came back offline with no
+   * reason given (run 47116823743 #11). If the server still has them online,
+   * re-register (fresh coordinates, fresh presence) once per mount.
+   */
+  const resumedShiftRef = useRef(false);
+  useEffect(() => {
+    if (resumedShiftRef.current || walletData?.serverOnline !== true || isOnline || goOnline.isPending) return;
+    resumedShiftRef.current = true;
+    goOnline.mutate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [walletData?.serverOnline, isOnline]);
 
   const goOffline = useMutation({
     mutationFn: () => driverApi.goOffline(),
@@ -1003,7 +1019,10 @@ export default function HomeScreen() {
         driver getting no offers is not a fault — and never before the first
         beat has answered, so a cold start does not flash a warning.
       */}
-      {isOnline && dispatchStatus && !dispatchStatus.dispatchable && !blockDismissed && (
+      {isOnline && dispatchStatus && !dispatchStatus.dispatchable && !blockDismissed &&
+        // BUSY with a trip this phone already holds is not a fault: it flashed
+        // 'You still have an unfinished trip' right after an accept (run 47116823743 #16).
+        !(String(dispatchStatus.reason ?? '').startsWith('BUSY') && (activeTripId || activeTripData)) && (
         /* No `top`: it is the last child of the column above and layout places
            it. See DispatchBlockedBannerProps for why the hand-summed offset
            had to go. */
@@ -1085,34 +1104,8 @@ export default function HomeScreen() {
             </Entrance>
           )}
 
-          {/* Status row */}
-          <Entrance animation="slideDown" delay={150} style={styles.statsRow}>
-            <GlassSurface style={StyleSheet.absoluteFill} borderRadius={radii.xl} intensity="low" />
-            <View style={styles.statCard}>
-              <Text variant="caption" color={colors.onSurfaceVariant}>Today</Text>
-              {/* A driver reading "GH₵0.00" for the day's earnings while the ledger
-                  is still loading has every reason to panic. Skeleton until real. */}
-              <SkeletonValue loading={txPending} width={78} height={22}>
-                <Text style={styles.statValue}>{formatGhs(todayEarnings)}</Text>
-              </SkeletonValue>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statCard}>
-              <Text variant="caption" color={colors.onSurfaceVariant}>Trips</Text>
-              <SkeletonValue loading={txPending} width={30} height={22}>
-                <Text style={styles.statValue}>{todayTrips}</Text>
-              </SkeletonValue>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statCard}>
-              <Text variant="caption" color={colors.onSurfaceVariant}>Balance</Text>
-              <SkeletonValue loading={walletPending} width={78} height={22}>
-                <Text style={styles.statValue}>{formatGhs(walletData?.balancePesewas ?? 0)}</Text>
-              </SkeletonValue>
-            </View>
-          </Entrance>
-
           {/**
+            * Above the stats: under the floating tab bar only its top edge showed (run 47116823743 #15).
             * ── THE HERO SLOT ────────────────────────────────────────────────
             *
             * Only the empty state lives here now. A live trip is no longer a
@@ -1190,6 +1183,35 @@ export default function HomeScreen() {
               <DestinationModeCard />
             </Entrance>
           )}
+
+          {/* Status row */}
+          <Entrance animation="slideDown" delay={150} style={styles.statsRow}>
+            <GlassSurface style={StyleSheet.absoluteFill} borderRadius={radii.xl} intensity="low" />
+            <View style={styles.statCard}>
+              <Text variant="caption" color={colors.onSurfaceVariant}>Today</Text>
+              {/* A driver reading "GH₵0.00" for the day's earnings while the ledger
+                  is still loading has every reason to panic. Skeleton until real. */}
+              <SkeletonValue loading={txPending} width={78} height={22}>
+                <Text style={styles.statValue}>{formatGhs(todayEarnings)}</Text>
+              </SkeletonValue>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.statCard}>
+              <Text variant="caption" color={colors.onSurfaceVariant}>Trips</Text>
+              <SkeletonValue loading={txPending} width={30} height={22}>
+                <Text style={styles.statValue}>{todayTrips}</Text>
+              </SkeletonValue>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.statCard}>
+              <Text variant="caption" color={colors.onSurfaceVariant}>Balance</Text>
+              <SkeletonValue loading={walletPending} width={78} height={22}>
+                <Text style={styles.statValue}>{formatGhs(walletData?.balancePesewas ?? 0)}</Text>
+              </SkeletonValue>
+            </View>
+          </Entrance>
+
+
         </View>
       </SheetContent>
 

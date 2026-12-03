@@ -301,7 +301,7 @@ module.exports = function registerDriverSocket(io, driverNamespace) {
     } })();
 
     // ── Location update (fires every ~3s from app) ──────────
-    socket.on('driver:location_update', async ({ lat, lng, heading = 0, speed = 0, mocked = false } = {}) => {
+    socket.on('driver:location_update', async ({ lat, lng, heading = 0, speed = 0, mocked = false, ageMs } = {}) => {
       // Numbers on the globe, or the frame is dropped. `!lat || !lng` let a
       // string or lat 9999 through to the supply index and to every rider's
       // map on the trip (a degenerate camera fit crashes MapLibre).
@@ -369,7 +369,12 @@ module.exports = function registerDriverSocket(io, driverNamespace) {
       // value that is stale before it commits. Dispatch reads the Redis geo-set
       // below, so the DB copy only has to be good enough for a cold read
       // (admin live map, a REST fetch, a driver who has just reconnected).
-      const locationPayload = JSON.stringify({ lat, lng, heading, speed, timestamp: Date.now() });
+      // `fixAt` is when the GPS took the fix, not when it reached us: the heartbeat
+      // re-sends the last fix, and a frozen GPS looked fresh forever — auto-arrive
+      // fired 1.2 km from the rider (run 47116823743 #5). `ageMs` is measured on
+      // the device, so device clock skew cancels out.
+      const fixAgeMs = Number.isFinite(Number(ageMs)) ? Math.min(Math.max(0, Number(ageMs)), 3_600_000) : 0;
+      const locationPayload = JSON.stringify({ lat, lng, heading, speed, timestamp: Date.now(), fixAt: Date.now() - fixAgeMs });
       await redis.set(`driver:${driverId}:location`, locationPayload, 'EX', 3600).catch(() => {});
 
       const dbAge = now - (socket._lastLocationPersist || 0);
@@ -540,7 +545,8 @@ module.exports = function registerDriverSocket(io, driverNamespace) {
        * slightly early. `applyTransition` publishes the change on the trip
        * channel, so both apps land on it through the normal path.
        */
-      if (trip.status === 'DRIVER_EN_ROUTE') {
+      // A re-sent old fix is not an arrival (run 47116823743 #5).
+      if (trip.status === 'DRIVER_EN_ROUTE' && fixAgeMs <= 60_000) {
         const pickup = effectivePickup(trip);
         const toPickupM =
           pickup && Number.isFinite(pickup.lat) && Number.isFinite(pickup.lng)

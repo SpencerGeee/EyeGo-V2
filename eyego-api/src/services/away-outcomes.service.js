@@ -206,8 +206,34 @@ async function forRider(userId, sinceMs, { days } = {}) {
     const kind = p.gatewayResponse === 'CASH_CHANGE' ? 'CASH_CHANGE' : p.gatewayResponse === 'REFERRAL_BONUS' ? 'REFERRAL_REWARD' : 'MONEY_RECEIVED';
     items.push({ key: `${kind}:${p.id}`, kind, at: p.createdAt, amountPesewas: p.amountPesewas, tripId: p.booking?.tripId ?? null });
   }
+  /**
+   * THE RIDE AS IT HAPPENED — inbox only.
+   *
+   * Run 47116823743 #19: the rider's Alerts held "Trip completed" and nothing
+   * before it, while the driver's had the whole sequence. Read off the trip's
+   * own event log so the times are the real ones. Not for the away digest
+   * (`days` unset): "your driver arrived" for a ride already over is noise.
+   */
+  if (days) {
+    const milestones = await prisma.tripEvent.findMany({
+      where: {
+        type: { in: RIDER_MILESTONES },
+        createdAt: { gte: since },
+        trip: { bookings: { some: { userId } } },
+      },
+      select: { id: true, tripId: true, type: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+      take: 30,
+    });
+    for (const e of milestones) {
+      items.push({ key: `MILESTONE:${e.id}`, kind: `MILESTONE_${e.type}`, at: e.createdAt, tripId: e.tripId });
+    }
+  }
   return sortNewestFirst(items);
 }
+
+/** Trip events a rider is told about in their inbox (forRider). */
+const RIDER_MILESTONES = ['DRIVER_ASSIGNED', 'DRIVER_EN_ROUTE', 'ARRIVED_AT_PICKUP', 'IN_PROGRESS'];
 
 /** The driver's side: their trips ending, their passengers moving, their money. */
 /**
@@ -361,8 +387,15 @@ async function forDriver(driverId, sinceMs, { days } = {}) {
     orderBy: { at: 'desc' },
     take: 15,
   });
+  // A pause the driver has since resumed is not news on return: the sheet showed
+  // 'Requests paused' an hour and two trips after it was lifted (run 47116823743 #11).
+  // The inbox (`days`) keeps it as history.
+  const pausedNow = days
+    ? true
+    : (await prisma.driver.findUnique({ where: { id: driverId }, select: { requestsPaused: true } }))?.requestsPaused === true;
   for (const f of dispatchFacts) {
     if (f.type === 'DRIVER_AUTO_PAUSED') {
+      if (!pausedNow) continue;
       let missed = null;
       try { missed = JSON.parse(f.meta ?? '{}').missed ?? null; } catch { /* meta is advisory */ }
       items.push({ key: `REQUESTS_AUTO_PAUSED:${f.id}`, kind: 'REQUESTS_AUTO_PAUSED', at: f.at, missed });

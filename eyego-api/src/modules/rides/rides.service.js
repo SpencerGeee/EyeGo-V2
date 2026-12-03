@@ -52,6 +52,8 @@ const FORCEABLE_STATUSES = [S.REQUESTED, S.MATCHING, S.REASSIGNING];
  * arrive on the ping and not on the accept.
  */
 const ARRIVAL_RADIUS_M = Number(env.ARRIVAL_RADIUS_M ?? 75);
+/** A fix older than this cannot prove the driver is at the pickup (run 47116823743 #5). */
+const ARRIVAL_FIX_MAX_AGE_MS = 60_000;
 
 /**
  * On-demand rides — the single canonical path.
@@ -1528,18 +1530,14 @@ async function autoArriveIfAtPickup(tripId, driverId) {
       const raw = await redis.get(`driver:${driverId}:location`);
       if (raw) {
         const p = JSON.parse(raw);
+        // An old fix proves nothing about where the driver is NOW: a frozen GPS
+        // re-sent by the heartbeat auto-arrived a driver 1.2 km from the rider
+        // (run 47116823743 #5). No proof, no arrival — the driver swipes.
+        if (Number.isFinite(p?.fixAt) && Date.now() - p.fixAt > ARRIVAL_FIX_MAX_AGE_MS) return false;
         if (Number.isFinite(p?.lat) && Number.isFinite(p?.lng)) where = { lat: p.lat, lng: p.lng };
       }
     } catch { /* fall through to the row */ }
-    if (!where) {
-      const d = await prisma.driver.findUnique({
-        where: { id: driverId },
-        select: { currentLat: true, currentLng: true },
-      });
-      if (Number.isFinite(d?.currentLat) && Number.isFinite(d?.currentLng)) {
-        where = { lat: d.currentLat, lng: d.currentLng };
-      }
-    }
+    // The Driver row carries no fix time, so it can never prove an arrival.
     if (!where) return false;
 
     const metres = haversineMeters(where.lat, where.lng, pickup.lat, pickup.lng);

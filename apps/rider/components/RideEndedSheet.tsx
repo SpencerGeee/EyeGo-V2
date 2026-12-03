@@ -165,6 +165,13 @@ function copyFor(n: RideEndedNotice): Copy {
  * can never describe the same fact differently. A completed ride in the inbox
  * is history, not "while the app was closed".
  */
+const MILESTONE_COPY: Record<string, Pick<Copy, 'title' | 'body' | 'icon'>> = {
+  MILESTONE_DRIVER_ASSIGNED: { title: 'Driver assigned', body: 'A driver accepted your ride.', icon: 'person-outline' },
+  MILESTONE_DRIVER_EN_ROUTE: { title: 'Driver on the way', body: 'Your driver is heading to your pickup.', icon: 'car-outline' },
+  MILESTONE_ARRIVED_AT_PICKUP: { title: 'Driver arrived', body: 'Your driver reached your pickup.', icon: 'location-outline' },
+  MILESTONE_IN_PROGRESS: { title: 'Trip started', body: 'You were on your way.', icon: 'navigate-outline' },
+};
+
 export function describeOutcome(o: AwayOutcome): Pick<Copy, 'title' | 'body' | 'icon' | 'tone'> {
   if (o.kind === 'COMPLETED') {
     return {
@@ -174,8 +181,11 @@ export function describeOutcome(o: AwayOutcome): Pick<Copy, 'title' | 'body' | '
       tone: 'good',
     };
   }
+  // Inbox-only ride milestones (away-outcomes forRider, run 47116823743 #19).
+  const milestone = MILESTONE_COPY[o.kind];
+  if (milestone) return { ...milestone, tone: 'neutral' };
   const c = copyFor(noticeOf(o));
-  return c ? { title: c.title, body: c.body, icon: c.icon, tone: c.tone } : { title: 'Update', body: '', icon: 'notifications-outline', tone: 'neutral' };
+  return c ?{ title: c.title, body: c.body, icon: c.icon, tone: c.tone } : { title: 'Update', body: '', icon: 'notifications-outline', tone: 'neutral' };
 }
 
 /** An away-outcome as the notice the sheet presents. */

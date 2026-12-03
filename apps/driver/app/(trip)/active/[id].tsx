@@ -1267,6 +1267,13 @@ export default function ActiveTripScreen() {
     .filter((b) => b.status !== 'BOARDED' && b.status !== 'COMPLETED' && !isHeld(b))
     .filter((b) => b.paymentMethod === 'CASH' && b.paymentStatus !== 'PAID')
     .reduce((n, b) => n + (Number(b.fareAmountPesewas) || 0), 0);
+  // The keypad boards too, so it must ask for the cash as well — ride 1 was
+  // boarded off the PIN with no cash step at all (run 47116823743 #14).
+  const pinCashPesewas = pinPrompt
+    ? (activeBookings as any[])
+        .filter((b) => b.id === pinPrompt.bookingId && b.paymentMethod === 'CASH' && b.paymentStatus !== 'PAID')
+        .reduce((n, b) => n + (Number(b.fareAmountPesewas) || 0), 0)
+    : 0;
 
   /**
    * Walk the queue. Each step boards one passenger; a rider who asked for a
@@ -1973,6 +1980,7 @@ export default function ActiveTripScreen() {
               {boardingRun && boardingRun.queue.length > 1
                 ? `Passenger ${boardingRun.index + 1} of ${boardingRun.queue.length}. Ask them to read out the 4-digit code on their screen.`
                 : 'Ask them to read out the 4-digit code on their screen.'}
+              {pinCashPesewas > 0 ? ` Collect ${formatGhs(pinCashPesewas)} cash first.` : ''}
             </Text>
 
             <TextInput maxFontSizeMultiplier={1.4}
@@ -2037,7 +2045,11 @@ export default function ActiveTripScreen() {
                 accessibilityRole="button"
               >
                 <Text style={{ color: colors.onPrimary ?? '#0A0D14', fontFamily: fonts.semiBold }}>
-                  {pinBusy ? 'Checking…' : boardingRun ? 'Board' : 'Confirm'}
+                  {pinBusy
+                    ? 'Checking…'
+                    : pinCashPesewas > 0
+                      ? `Got ${formatGhs(pinCashPesewas)} cash · Board`
+                      : boardingRun ? 'Board' : 'Confirm'}
                 </Text>
               </Pressable>
             </View>

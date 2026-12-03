@@ -10,6 +10,7 @@ import { SheetContent } from '../sheetSlot';
 import { useColors, Colors } from '../../../utils/useColors';
 import { useTripStore } from '../../../stores/trip.store';
 import { useChatUnread } from '../../../stores/chatUnread.store';
+import { useTripFlow } from '../../../stores/tripFlow.store';
 import { shareLiveTracking } from '../../../utils/safety';
 import { useRouteChange } from '../../../hooks/useRouteChange';
 import { useTripCall } from '../../../hooks/useTripCall';
@@ -56,7 +57,13 @@ function TrackingStageImpl() {
   // Until the first live frame lands, the drop-off leg's own duration — the card
   // read 'On your way' with no time for the whole ride (run 46902192220 #16).
   const pathMin = path?.leg === 'toDropoff' && Number(path.durationMin) > 0 ? Math.round(Number(path.durationMin)) : null;
-  const minutes = eta && eta.leg === 'toDropoff' ? eta.minutes : pathMin;
+  // Before either lands (the path is still the pickup leg at departure), the
+  // route the rider booked against — never a bare 'On your way' (run 47116823743 #17).
+  const previewMin = useTripFlow((s) => s.previewPath?.durationMin ?? null);
+  const minutes =
+    eta && eta.leg === 'toDropoff'
+      ? eta.minutes
+      : pathMin ?? (Number(previewMin) > 0 ? Math.round(Number(previewMin)) : null);
 
   // Masked through EyeGo's number when the server has it on — see useTripCall.
   const tripCall = useTripCall();

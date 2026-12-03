@@ -564,7 +564,7 @@ export const driverApi = {
    * computes, so the app can say WHY a driver is getting nothing instead of
    * leaving them to guess.
    */
-  presence: (body: { lat: number; lng: number; heading?: number; speed?: number }) =>
+  presence: (body: { lat: number; lng: number; heading?: number; speed?: number; ageMs?: number }) =>
     apiClient.post<ApiResponse<{
       inPool: boolean;
       rejoined?: boolean;

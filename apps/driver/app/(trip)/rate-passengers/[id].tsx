@@ -4,7 +4,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { driverApi } from '@eyego/api';
 import { fonts, fontSizes, spacing, radii } from '@eyego/config';
 import { Text, Button, Entrance, AppBackground, goBack, notify } from '@eyego/ui';
@@ -160,6 +160,7 @@ export default function RatePassengersScreen() {
     router.replace(`/(trip)/complete/${id}`);
   }, [router, id]);
 
+  const queryClient = useQueryClient();
   const submitRating = useMutation({
     mutationFn: async (data: { bookingId: string; stars: number; comment: string; compliments: string[] }) => {
       if (data.stars === 0) {
@@ -180,6 +181,10 @@ export default function RatePassengersScreen() {
       if (currentIndex < passengers.length - 1) {
         setCurrentIndex((prev) => prev + 1);
       } else {
+        // Say it landed, and refresh the receipt so its 'Rate your passengers'
+        // button goes away (run 47116823743 #18: no confirmation, button stayed).
+        notify('Rating saved', 'Thanks — it helps keep every ride safe.', { tone: 'success' });
+        void queryClient.invalidateQueries({ queryKey: ['driver', 'trip', 'detail', id] });
         // Back to the RECEIPT, not straight home. Rating passengers is a detour
         // off the trip summary, and ending it three screens away from the
         // earnings the driver was just looking at is what made the receipt feel

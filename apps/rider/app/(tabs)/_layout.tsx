@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, Pressable } from 'react-native';
 import { Tabs } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import Animated, {
   useSharedValue,
@@ -204,8 +205,20 @@ export default function TabLayout() {
   // logged-in tree, so name/avatar/dob render from the server's truth rather
   // than from the name-less payload minted at OTP time.
   useProfileSync();
+  /**
+   * Where-to and the trip surface are `transparentModal`s, so the tabs stay
+   * mounted under them — and stayed in the VoiceOver tree: on 'Finding your
+   * driver' only Home was reachable, Cancel and Boost were not (run 47116823743 #9).
+   * Unfocused = something sits on top: hide this subtree from accessibility.
+   */
+  const focused = useIsFocused();
 
   return (
+    <View
+      style={{ flex: 1 }}
+      accessibilityElementsHidden={!focused}
+      importantForAccessibility={focused ? 'auto' : 'no-hide-descendants'}
+    >
     <Tabs
       /* Same wrapper as the root stack — a tab swap is a transition too, and
          these are the screens a rider re-enters most often. See
@@ -246,6 +259,7 @@ export default function TabLayout() {
       <Tabs.Screen name="trips" options={{ href: null }} />
       <Tabs.Screen name="notifications" options={{ href: null }} />
     </Tabs>
+    </View>
   );
 }
 

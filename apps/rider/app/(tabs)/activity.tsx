@@ -113,7 +113,8 @@ function TripItem({ booking, colors, styles }: { booking: any; colors: Colors; s
     booking.routeDestination ??
     coordLabel(booking.trip?.dropoffLat, booking.trip?.dropoffLng) ??
     'Destination';
-  const departureTime = booking.trip?.departureTime ?? booking.departureTime ?? booking.createdAt;
+  // A finished ride is dated by when it ENDED, not when it was requested (run 47116823743 #21).
+  const departureTime = booking.trip?.completedAt ?? booking.trip?.departureTime ?? booking.departureTime ?? booking.createdAt;
   // A request nobody took was never charged; its quoted fare read like a payment
   // (run 46960622790 #8).
   const fare =
@@ -771,7 +772,7 @@ export default function ActivityScreen() {
     const items: FeedEntry[] = rawBookings
       .map((b: TripBooking) => ({ type: 'trip' as const, data: b, // Both are optional now that the type is honest about the payload; a feed
         // row with no date at all sorts to the bottom rather than becoming NaN.
-        date: b.departureTime ?? b.createdAt ?? '' }))
+        date: (b as any).trip?.completedAt ?? b.departureTime ?? b.createdAt ?? '' }))
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     return withDateSections(items);
   }, [rawBookings]);

@@ -84,6 +84,7 @@ if (!TaskManager.isTaskDefined(DRIVER_LOCATION_TASK)) {
       lng: latest.coords.longitude,
       heading: latest.coords.heading ?? 0,
       speed: latest.coords.speed ?? 0,
+      fixAt: latest.timestamp,
       // Module scope, not the component's ref: the OS re-invokes this task from
       // a headless JS instance where no component state exists. See
       // `mockedProvider` for why the flag is reported at all.
@@ -176,7 +177,7 @@ const HEARTBEAT_MS = 25_000;
 let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 let heartbeatRefs = 0;
 /** The most recent fix from any instance — what the heartbeat re-sends. */
-let lastReportedFix: { lat: number; lng: number; heading: number; speed: number; mocked?: boolean } | null = null;
+let lastReportedFix: { lat: number; lng: number; heading: number; speed: number; mocked?: boolean; fixAt?: number } | null = null;
 
 /**
  * THE HTTP HALF OF THE HEARTBEAT.
@@ -253,6 +254,7 @@ async function beatPresenceOverHttp(): Promise<PresenceBeatResult> {
       lng: fix.lng,
       heading: fix.heading,
       speed: fix.speed,
+      ageMs: fix.fixAt ? Math.max(0, Date.now() - fix.fixAt) : undefined,
     });
     const data = (res?.data as any)?.data;
     if (data && typeof data.dispatchable === 'boolean') {
@@ -397,6 +399,7 @@ function reportFix(pos: Location.LocationObject, heading: number) {
     heading,
     speed: pos.coords.speed ?? 0,
     mocked: mockedProvider,
+    fixAt: pos.timestamp,
   };
   // Held for the heartbeat and the socket's reconnect re-emit — see above.
   lastReportedFix = fix;

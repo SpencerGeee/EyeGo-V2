@@ -114,16 +114,20 @@ export default function TripDetailScreen() {
         { gross: 0, commission: 0 },
       )
     : { gross: 0, commission: 0 };
-  const earnedTotal = totals.gross - totals.commission;
+  // Tips are the driver's too; they were missing from this total (run 47116823743 #10).
+  const tipTotal = Number((trip as any)?.tipPesewas) || 0;
+  const earnedTotal = totals.gross - totals.commission + tipTotal;
   const seatTotal = activeBookings.reduce((n: number, b: any) => n + seatsOf(b), 0);
 
   // D22: safe date construction
-  const departureDate = trip?.departureTime ? new Date(trip.departureTime) : null;
-  const arrivedDate = trip?.arrivedAt ? new Date(trip.arrivedAt) : null;
-  const durationMin =
-    departureDate && !isNaN(departureDate.getTime()) && arrivedDate && !isNaN(arrivedDate.getTime())
-      ? Math.round((arrivedDate.getTime() - departureDate.getTime()) / 60000)
-      : null;
+  // Dated by when it ENDED and timed departure → completion, as the rider and the
+  // completion screen do. It read the request time and request → PICKUP arrival
+  // (`arrivedAt`), so 3:15 PM / 15m against the rider's 3:43 PM / 10m (run 47116823743 #10).
+  const when = (trip as any)?.completedAt ?? trip?.departureTime;
+  const departureDate = when ? new Date(when) : null;
+  const startMs = (trip as any)?.departedAt ? Date.parse((trip as any).departedAt) : NaN;
+  const endMs = (trip as any)?.completedAt ? Date.parse((trip as any).completedAt) : NaN;
+  const durationMin = endMs > startMs ? Math.max(1, Math.round((endMs - startMs) / 60000)) : null;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -193,7 +197,7 @@ export default function TripDetailScreen() {
             <StatBox
               icon="cash-outline"
               label="Earned"
-              value={`${formatGhs(earnedTotal, { showDecimals: false })}`}
+              value={formatGhs(earnedTotal)}
               color="#22C55E"
               colors={colors}
             />
@@ -295,6 +299,12 @@ export default function TripDetailScreen() {
               {formatGhs(-totals.commission)}
             </Text>
           </View>
+          {tipTotal > 0 && (
+            <View style={styles.earningsRow}>
+              <Text variant="bodySmall" color={colors.onSurfaceVariant}>Tips</Text>
+              <Text variant="bodySmall" style={{ color: '#22C55E' }}>+ {formatGhs(tipTotal)}</Text>
+            </View>
+          )}
           <View style={[styles.earningsRow, { paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.outlineVariant }]}>
             <Text style={{ fontFamily: fonts.displaySemiBold, fontSize: fontSizes.bodyMedium, color: colors.onSurface }}>Total earned</Text>
             <Text style={{ fontFamily: fonts.displayBold, fontSize: fontSizes.titleSmall, color: '#22C55E' }}>

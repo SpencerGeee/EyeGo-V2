@@ -30,6 +30,7 @@ import { TRIP_SEARCH_LANDING } from '../../utils/morphKeys';
 import { eyegoDarkStyle, eyegoLightStyle } from '@eyego/map-styles';
 import { useThemeStore } from '../../stores/theme.store';
 import { useRideStore } from '../../stores/ride.store';
+import { useTripStore } from '../../stores/trip.store';
 import { RideEndedSheet } from '../../components/RideEndedSheet';
 import { clockTime, departureLabel as sharedDepartureLabel } from '../../utils/tripGroups';
 
@@ -797,6 +798,13 @@ export default function HomeScreen() {
     !TERMINAL_TRIP.includes(String(activeBookingRaw.trip?.status ?? '').toUpperCase())
       ? activeBookingRaw
       : null;
+  // The booking's `trip.status` is a fetch-time copy; the trip channel is live.
+  // The card read "DRIVER ASSIGNED" through a whole ride (run 47116823743 #12).
+  const liveSnapshot = useTripStore((s) => s.snapshot);
+  const cardTripStatus =
+    liveSnapshot && liveSnapshot.tripId === (activeBooking?.tripId ?? activeBooking?.trip?.id)
+      ? liveSnapshot.status
+      : activeBooking?.trip?.status;
 
   // searchTrips doesn't exclude trips the rider already booked, so without this
   // filter the trip they just booked (still OPEN/FILLING) could resurface here
@@ -1258,7 +1266,7 @@ export default function HomeScreen() {
               <View style={styles.activeBentoRouteChip}>
                 <View style={styles.activeBentoDot} />
                 <Text style={styles.activeBentoStatusText}>
-                  {activeBookingStatusLabel(activeBooking.trip?.status) ?? 'LIVE'}
+                  {activeBookingStatusLabel(cardTripStatus) ?? 'LIVE'}
                 </Text>
               </View>
               {/* Gradient fade blending the map into the docked card below */}
@@ -1290,9 +1298,9 @@ export default function HomeScreen() {
                   </View>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
-                  {activeBookingStatusLabel(activeBooking.trip?.status) ? (
+                  {activeBookingStatusLabel(cardTripStatus) ? (
                     <Text style={styles.activeBentoAway}>
-                      {activeBookingStatusLabel(activeBooking.trip?.status)}
+                      {activeBookingStatusLabel(cardTripStatus)}
                     </Text>
                   ) : null}
                 </View>
