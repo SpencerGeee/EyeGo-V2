@@ -2062,6 +2062,7 @@ async function noteMissedOffer(driverId, tripId = null) {
       data: { requestsPaused: true },
       select: { fcmToken: true },
     });
+    await redis.set(`dispatch:autopaused:${driverId}`, String(n), 'EX', 24 * 60 * 60).catch(() => {});
     logger.info('Driver auto-paused after missed offers', { driverId, missed: n });
     analytics.record({ type: analytics.EVENT.DRIVER_AUTO_PAUSED, driverId, tripId, meta: { missed: n } });
     if (d?.fcmToken) {

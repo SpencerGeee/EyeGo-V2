@@ -250,8 +250,12 @@ function main() {
     if (!/const chosenSeats\s*=/.test(src)) {
       throw new Error('no single `chosenSeats` value — the quote and the request can drift apart again.');
     }
-    const quoteCall = src.match(/ridesApi\.quote\(\{[\s\S]*?\}\)/);
-    if (!quoteCall || !/seatCount/.test(quoteCall[0])) {
+    // Inline (`ridesApi.quote({ … })`) or through a named inputs object
+    // (`const quoteInputs = { … }; ridesApi.quote(quoteInputs)`, since previewQuotes).
+    const inline = src.match(/ridesApi\.quote\(\{[\s\S]*?\}\)/)?.[0];
+    const named = src.match(/ridesApi\.quote\((\w+)\)/)?.[1];
+    const quoteCall = inline ?? (named && src.match(new RegExp(`const ${named}[^=]*=\\s*\\{[\\s\\S]*?\\};`))?.[0]);
+    if (!quoteCall || !/seatCount/.test(quoteCall)) {
       throw new Error(
         'the quote is sent WITHOUT seatCount, so the server signs a party of one while the request sends ' +
           'the real number. Every party of 2+ 409s as FARE_EXPIRED — "Couldn\'t request ride".',

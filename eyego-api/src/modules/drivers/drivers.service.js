@@ -988,6 +988,11 @@ async function recordPresence(driverId, { lat, lng, heading = 0, speed = 0, ageM
     presenceTtlSeconds: supply.PRESENCE_TTL_SECONDS,
     dispatchable: !ineligible,
     reason: ineligible?.reason ?? null,
+    // Paused by the missed-offer rule rather than by the driver: the banner says
+    // which (run 47369209373 #4). Set in dispatch-cascade.noteMissedOffer.
+    autoPaused:
+      ineligible?.reason === 'REQUESTS_PAUSED' &&
+      !!(await redis.get(`dispatch:autopaused:${driverId}`).catch(() => null)),
     /**
      * Presence is not delivery. This refresh keeps the driver in the candidate
      * pool, but the OFFER itself is emitted to their socket room (and, failing
@@ -2198,6 +2203,8 @@ async function setRequestsPaused(driverId, paused) {
     where: { id: driverId },
     data: { requestsPaused: !!paused },
   });
+  // The driver's own choice now: no longer "we paused you".
+  await redis.del(`dispatch:autopaused:${driverId}`).catch(() => {});
   return { paused: !!paused };
 }
 

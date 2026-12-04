@@ -268,6 +268,7 @@ async function beatPresenceOverHttp(): Promise<PresenceBeatResult> {
       useDriverStore.getState().setDispatchStatus({
         dispatchable: data.dispatchable,
         reason: data.reason ?? null,
+        autoPaused: data.autoPaused === true,
       });
       return { ok: true, failure: null, dispatchable: data.dispatchable };
     }

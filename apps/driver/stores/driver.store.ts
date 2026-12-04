@@ -38,8 +38,8 @@ interface DriverState {
    * beat for free. `null` means "not asked yet", which must NOT be rendered as
    * a problem.
    */
-  dispatchStatus: { dispatchable: boolean; reason: string | null; checkedAt: number } | null;
-  setDispatchStatus: (s: { dispatchable: boolean; reason: string | null }) => void;
+  dispatchStatus: { dispatchable: boolean; reason: string | null; autoPaused?: boolean; checkedAt: number } | null;
+  setDispatchStatus: (s: { dispatchable: boolean; reason: string | null; autoPaused?: boolean }) => void;
 
   login: (tokens: AuthTokens) => Promise<void>;
   refreshTokens: (tokens: AuthTokens) => void;
@@ -92,8 +92,8 @@ export const useDriverStore = create<DriverState>((set, get) => ({
    * home screen already does — so a 25-second heartbeat still does not
    * re-render the tree just because a timestamp moved.
    */
-  setDispatchStatus: ({ dispatchable, reason }) =>
-    set({ dispatchStatus: { dispatchable, reason, checkedAt: Date.now() } }),
+  setDispatchStatus: ({ dispatchable, reason, autoPaused = false }) =>
+    set({ dispatchStatus: { dispatchable, reason, autoPaused, checkedAt: Date.now() } }),
 
   login: async (tokens) => {
     // Clear previous session's state first

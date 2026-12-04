@@ -88,7 +88,7 @@ export function dispatchBlockTripId(reason: string | null | undefined): string |
 }
 
 /** What the reason code means, in the driver's language, plus what to do. */
-export function describeDispatchBlock(reason: string | null | undefined): {
+export function describeDispatchBlock(reason: string | null | undefined, autoPaused = false): {
   headline: string;
   detail: string;
   /** Which action the caller should wire, or null when there is nothing to tap. */
@@ -115,9 +115,11 @@ export function describeDispatchBlock(reason: string | null | undefined): {
   if (code === 'REQUESTS_PAUSED') {
     return {
       headline: 'Requests are paused',
-      // Also set by the server after several lapsed offers in a row, so it must
-      // not claim the driver did it (run 45902035048 #9).
-      detail: 'Offers are paused — either you paused them, or we did after several missed offers in a row. Resume to start getting rides again.',
+      // The server says which pause this is (run 47369209373 #4); never claim the
+      // driver did it when the missed-offer rule did (run 45902035048 #9).
+      detail: autoPaused
+        ? 'We paused requests because you missed 3 offers in a row. Resume when you’re ready for rides.'
+        : 'You paused requests. Resume to start getting rides again.',
       action: 'RESUME',
       severity: 'warn',
     };
@@ -148,6 +150,8 @@ export function describeDispatchBlock(reason: string | null | undefined): {
 
 export interface DispatchBlockedBannerProps {
   reason: string | null | undefined;
+  /** REQUESTS_PAUSED by the missed-offer rule rather than the driver. */
+  autoPaused?: boolean;
   /**
    * Absolute top offset. OMIT IT to render in normal flow.
    *
@@ -184,6 +188,7 @@ export interface DispatchBlockedBannerProps {
 
 export function DispatchBlockedBanner({
   reason,
+  autoPaused = false,
   top,
   action,
   busy = false,
@@ -192,7 +197,7 @@ export function DispatchBlockedBanner({
 }: DispatchBlockedBannerProps) {
   const colors = useColors();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const meaning = useMemo(() => describeDispatchBlock(reason), [reason]);
+  const meaning = useMemo(() => describeDispatchBlock(reason, autoPaused), [reason, autoPaused]);
 
   const isError = meaning.severity === 'error';
   const tint = isError ? '#F87171' : '#F59E0B';

@@ -1482,8 +1482,10 @@ export default function HomeScreen() {
             <ShinyText baseColor={colors.onSurface} textStyle={styles.sectionTitle}>Suggested for you</ShinyText>
             <View style={styles.emptyState}>
               <Ionicons name="car-outline" size={36} color={colors.outline} />
-              <Text style={styles.emptyText}>No rides available right now</Text>
-              <Text style={styles.emptyHint}>Pull down to refresh</Text>
+              {/* These rails are shared rides leaving soon, not on-demand cars:
+                  "No rides available" read as "can't book" (run 47369209373 #3). */}
+              <Text style={styles.emptyText}>No shared rides leaving soon</Text>
+              <Text style={styles.emptyHint}>Book your own with Where to? above</Text>
             </View>
           </View>
         )}

@@ -125,6 +125,28 @@ export default function DispatchOfferSheet() {
   const [accepted, setAccepted] = useState(false);
 
   /**
+   * THE OFFER BECAME MY TRIP WITHOUT THIS SWIPE FINISHING.
+   *
+   * An accept whose response was lost (a timeout the server still committed),
+   * or one sent from outside this card, left the driver on Home: the poll
+   * dropped the card and nothing opened the trip. When the trip store reports
+   * the held offer's trip as this driver's live trip, open it as the swipe would.
+   */
+  const snapshotTripId = useDriverTripStore((s) => s.snapshot?.tripId ?? null);
+  const lastHeldRef = useRef<string | null>(null);
+  const openedTripRef = useRef<string | null>(null);
+  if (held?.tripId) lastHeldRef.current = held.tripId;
+  useEffect(() => {
+    if (!snapshotTripId || snapshotTripId !== lastHeldRef.current || openedTripRef.current === snapshotTripId) return;
+    openedTripRef.current = snapshotTripId;
+    lastHeldRef.current = null;
+    setActiveTripId(snapshotTripId);
+    if (held?.tripId === snapshotTripId) clearOffer();
+    goDeeper({ pathname: '/(trip)/active/[id]', params: { id: snapshotTripId } } as never);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshotTripId]);
+
+  /**
    * DERIVED AT RENDER, NEVER HELD IN STATE.
    *
    * BUGFIX ("the driver homepage showed a new pending trip, I tap it, I only
@@ -272,6 +294,7 @@ export default function DispatchOfferSheet() {
         ...(fix ? { lat: fix.lat, lng: fix.lng } : {}),
       });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      openedTripRef.current = tripId; // this path navigates itself, below
       setAccepted(true);
       setActiveTripId(tripId);
       // Rehydrate before leaving so home opens onto a real trip snapshot and

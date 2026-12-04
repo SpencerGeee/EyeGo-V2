@@ -162,7 +162,9 @@ async function getAccountChecklist(userId) {
       id: 'emergency_contact',
       label: 'Emergency contact',
       description: 'Who we notify if you raise an SOS during a trip.',
-      severity: 'required',
+      // Recommended, not required: booking never asked for it, so "Needed
+      // before your next trip" was untrue (run 47369209373 #7).
+      severity: 'recommended',
       done: hasEmergency,
       route: '/profile/emergency-contacts',
       value: firstContact?.name ?? null,

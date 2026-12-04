@@ -570,6 +570,8 @@ export const driverApi = {
       rejoined?: boolean;
       dispatchable?: boolean;
       reason?: string | null;
+      /** REQUESTS_PAUSED set by the missed-offer rule, not by the driver. */
+      autoPaused?: boolean;
       presenceTtlSeconds?: number;
       note?: string;
     }>>('/driver/presence', body),

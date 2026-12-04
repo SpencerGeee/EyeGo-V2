@@ -1032,6 +1032,7 @@ export default function HomeScreen() {
            had to go. */
         <DispatchBlockedBanner
           reason={dispatchStatus.reason}
+          autoPaused={dispatchStatus.autoPaused}
           action={dispatchBlockAction}
           checkedAt={dispatchStatus.checkedAt}
           onDismiss={() =>

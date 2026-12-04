@@ -1,7 +1,7 @@
 import React, { useMemo, useCallback, useState } from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, StyleSheet, Pressable, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { driverApi, type AwayOutcome } from '@eyego/api';
@@ -87,12 +87,35 @@ export default function NotificationsScreen() {
   // Backfills history the live socket-driven store missed while the app was
   // fully killed: the same 30 days of facts as the away sheet
   // (away-outcomes.service), in the sheet's own words (`present`).
-  const { data: derivedNotifications = [] } = useQuery({
+  const outcomesQ = useQuery({
     queryKey: ['driver', 'notifications', 'outcomes'],
     queryFn: () => driverApi.outcomes(undefined, 30),
     select: (r) => ((r.data as any)?.data?.outcomes ?? []) as AwayOutcome[],
     staleTime: 60_000,
   });
+  const derivedNotifications = useMemo(() => outcomesQ.data ?? [], [outcomesQ.data]);
+
+  /**
+   * A tab never unmounts, so this list was whatever it read the first time the
+   * tab opened: the latest miss and pause never showed, and with no pull-to-
+   * refresh the "16m ago" stamps never moved (run 47369209373 #6). Re-read on
+   * every focus and on pull; `nowTick` re-renders the relative times.
+   */
+  const [nowTick, setNowTick] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const { refetch } = outcomesQ;
+  useFocusEffect(
+    useCallback(() => {
+      setNowTick((n) => n + 1);
+      void refetch();
+    }, [refetch]),
+  );
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await Promise.allSettled([refetch(), resync()]);
+    setNowTick((n) => n + 1);
+    setRefreshing(false);
+  }, [refetch, resync]);
 
   const notifications = useMemo<(DriverNotification & { go?: string })[]>(() => {
     // Live entries carry the real read state; backfilled history was already
@@ -246,6 +269,8 @@ export default function NotificationsScreen() {
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
           renderItem={renderItem}
+          extraData={nowTick}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.onSurfaceVariant} />}
         />
       )}
     </SafeAreaView>
