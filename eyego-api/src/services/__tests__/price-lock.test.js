@@ -7,6 +7,8 @@ jest.mock('../../config/redis', () => ({
   get: async (k) => mockStore.get(k) ?? null,
   set: async (k, v) => { mockStore.set(k, v); return 'OK'; },
   del: async (k) => (mockStore.delete(k) ? 1 : 0),
+  // The lock slides on every re-quote (run 47116823743 #6).
+  expire: async (k) => (mockStore.has(k) ? 1 : 0),
 }));
 let mockKm = 9.5;
 jest.mock('../mapbox.service', () => ({
