@@ -1,0 +1,14 @@
+diff --git a/node_modules/@maplibre/maplibre-react-native/ios/modules/location/MLRNLocationManager.m b/node_modules/@maplibre/maplibre-react-native/ios/modules/location/MLRNLocationManager.m
+index 03e5cea..fc63a72 100644
+--- a/node_modules/@maplibre/maplibre-react-native/ios/modules/location/MLRNLocationManager.m
++++ b/node_modules/@maplibre/maplibre-react-native/ios/modules/location/MLRNLocationManager.m
+@@ -140,6 +140,9 @@
+   dispatch_async(dispatch_get_main_queue(), ^{
+     self->locationManager = [[CLLocationManager alloc] init];
+     self->locationManager.delegate = weakSelf;
++    // EyeGo: iOS auto-pause froze the driver puck for a whole trip (run 47210393943 #6) and never resumes.
++    self->locationManager.pausesLocationUpdatesAutomatically = NO;
++    self->locationManager.activityType = CLActivityTypeAutomotiveNavigation;
+   });
+ }
+ 

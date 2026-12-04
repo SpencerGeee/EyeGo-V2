@@ -767,6 +767,11 @@ async function getReceipt(bookingId, userId) {
    */
   const { getTripFareForRider } = require('../bookings/bookings.service');
   const tripFare = await getTripFareForRider(booking.tripId, userId).catch(() => null);
+  // Settled tips, as GET /bookings/:id does. This was a hardcoded 0, so the
+  // receipt the app actually opens never showed one (run 47210393943 #13).
+  const tips = await prisma.paymentTransaction
+    .aggregate({ where: { bookingId: booking.id, gatewayResponse: 'TIP', status: 'SUCCESS' }, _sum: { amountPesewas: true } })
+    .catch(() => null);
 
   return {
     ...(receipt ?? {}),
@@ -787,7 +792,7 @@ async function getReceipt(bookingId, userId) {
           // "Service fee" row the total did not add up to (run 45876255150 #24).
           platformFeePesewas: 0,
           discount: receipt?.discountAppliedPesewas ?? 0,
-          tip: 0,
+          tip: tips?._sum?.amountPesewas ?? 0,
           total: tripFare.totalPesewas,
           seatCount: tripFare.seatCount,
           perSeatPesewas: tripFare.perSeatPesewas,

@@ -97,9 +97,13 @@ export default function NotificationsScreen() {
   const notifications = useMemo<(DriverNotification & { go?: string })[]>(() => {
     // Live entries carry the real read state; backfilled history was already
     // told (banner, push or away sheet) and lands read.
+    // A live entry already told this fact; its backfilled twin listed one
+    // completion twice (run 47210393943 #15).
+    const live = new Set(liveNotifications.map((n) => `${n.type}:${n.tripId ?? ''}`));
     const backfilled = derivedNotifications.flatMap((o) => {
       const p = present(o);
       if (!p) return [];
+      if (o.kind === 'TRIP_COMPLETED' && o.tripId && live.has(`${OUTCOME_TYPE[o.kind] ?? 'INFO'}:${o.tripId}`)) return [];
       return [{ id: o.key, type: OUTCOME_TYPE[o.kind] ?? 'INFO', title: p.title, body: p.body, tripId: o.tripId ?? undefined, timestamp: o.at, read: true, go: p.go }];
     });
     return [...liveNotifications, ...backfilled].sort(

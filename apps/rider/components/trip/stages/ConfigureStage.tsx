@@ -286,6 +286,8 @@ const [doorstepInfo, setDoorstepInfo] = useState<{ offsetMeters: number; offRoad
    * no car nearby says so rather than showing a time nobody can meet.
    */
   const [nearestKm, setNearestKm] = useState<Partial<Record<Tier, number>>>({});
+  /** Road ETA of the nearest car per class, when the server could route it. */
+  const [nearestRoadMin, setNearestRoadMin] = useState<Partial<Record<Tier, number>>>({});
   const [nearbyKnown, setNearbyKnown] = useState(false);
   // Keep the map's buses live while the rider picks a class (Yango LiveVehiclesPoller).
   useLiveBuses(origin?.latitude, origin?.longitude);
@@ -298,12 +300,15 @@ const [doorstepInfo, setDoorstepInfo] = useState<{ offsetMeters: number; offRoad
         if (cancelled) return;
         const rows: any[] = Array.isArray(res.data?.data) ? (res.data.data as any[]) : [];
         const next: Partial<Record<Tier, number>> = {};
+        const roadMin: Partial<Record<Tier, number>> = {};
         for (const d of rows) {
           if (!d?.tier || !Number.isFinite(d?.distanceKm)) continue;
           const id = TIER_ORDER.find((x) => normalizeTier(x) === normalizeTier(d.tier));
           if (id && (next[id] == null || d.distanceKm < (next[id] as number))) next[id] = d.distanceKm;
+          if (id && Number.isFinite(d?.etaSeconds)) roadMin[id] = Math.max(1, Math.round(d.etaSeconds / 60));
         }
         setNearestKm(next);
+        setNearestRoadMin(roadMin);
         setNearbyKnown(true);
       })
       .catch(() => {});
@@ -630,7 +635,9 @@ const [doorstepInfo, setDoorstepInfo] = useState<{ offsetMeters: number; offRoad
                   const km = nearestKm[id];
                   // Same rule the driver's offer card uses: road ≈ 1.3× straight,
                   // ~24 km/h through town. An estimate, and labelled as one.
-                  const etaMin = km != null ? Math.max(1, Math.round(((km * 1.3) / 24) * 60)) : null;
+                  // Road ETA first; the straight-line guess under-read a
+                  // detour 3x (run 47210393943 #1).
+                  const etaMin = nearestRoadMin[id] ?? (km != null ? Math.max(1, Math.round(((km * 1.3) / 24) * 60)) : null);
                   return {
                     id,
                     price: fares[id] ?? null,

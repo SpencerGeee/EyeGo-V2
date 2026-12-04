@@ -79,7 +79,9 @@ export type DriverStage = 'idle' | 'enroute' | 'arrived' | 'intrip';
  * needs to see WHERE the pickup is.
  */
 export const DRIVER_SHEET_CHROME: Record<DriverStage, SheetChrome> = {
-  idle: { radius: 32, glass: true, collapsed: 0.42 },
+  // 0.5, not 0.42: online adds the destination row, which pushed the earnings
+  // card under the floating tab bar at rest (run 47210393943 #2/#9).
+  idle: { radius: 32, glass: true, collapsed: 0.5 },
   /**
    * The three driving stages give the map the most room, in the order the
    * driver needs it. These mirror the rider's tracking detents (0.34) rather

@@ -2460,7 +2460,7 @@ async function getNearbyAvailableDrivers({ lat, lng, radiusKm = 6 }) {
     take: 60,
   });
 
-  return drivers
+  const rows = drivers
     .map((d) => ({
       id: d.id,
       latitude: Math.round(d.currentLat * 1e4) / 1e4,
@@ -2476,6 +2476,18 @@ async function getNearbyAvailableDrivers({ lat, lng, radiusKm = 6 }) {
     .map(({ id, latitude, longitude, distanceKm, tier }) => ({
       id, latitude, longitude, tier, distanceKm: Math.round(distanceKm * 10) / 10,
     }));
+
+  // Road ETA for the nearest car of each class, from the matrix dispatch ranks
+  // by. The ride card's straight-line guess said "4 min away" for a 12-min,
+  // 4.8 km pickup (run 47210393943 #1). One per tier keeps it to a few lookups.
+  const nearestPerTier = [...new Map([...rows].reverse().map((d) => [d.tier, d])).values()];
+  const etas = await require('../../services/eta.service')
+    .etaMatrix({ lat, lng }, nearestPerTier.map((d) => ({ driverId: d.id, lat: d.latitude, lng: d.longitude })))
+    .catch(() => null);
+  return rows.map((d) => {
+    const sec = etas?.get(d.id)?.seconds;
+    return Number.isFinite(sec) ? { ...d, etaSeconds: Math.round(sec) } : d;
+  });
 }
 
 // ── "Notify me" alerts ──────────────────────────────────────────────────────

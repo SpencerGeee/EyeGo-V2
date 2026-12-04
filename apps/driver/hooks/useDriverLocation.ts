@@ -74,6 +74,12 @@ if (!TaskManager.isTaskDefined(DRIVER_LOCATION_TASK)) {
     const locations = data?.locations as Location.LocationObject[] | undefined;
     const latest = locations?.[locations.length - 1];
     if (!latest) return;
+    // Foreground: the task is the trip's pause-proof source, so feed the same
+    // broadcaster the watch does — screens and the stale-watch clock see it too.
+    if (fixListeners.size > 0) {
+      broadcastFix(latest);
+      return;
+    }
     // Background execution: no React state/closures from the hook survive
     // here, so push straight to the same channel the foreground watch uses
     // (driverSocketEvents.emitLocation is a plain module export backed by a
@@ -114,6 +120,7 @@ async function startBackgroundLocationTracking(isOnTrip: boolean) {
       accuracy: isOnTrip ? Location.Accuracy.BestForNavigation : Location.Accuracy.Balanced,
       timeInterval: 5000,
       distanceInterval: 15,
+      activityType: Location.ActivityType.AutomotiveNavigation,
       showsBackgroundLocationIndicator: true,
       foregroundService: {
         // This service now only runs during a trip (see the isOnTrip gate in the
@@ -446,6 +453,13 @@ async function startSharedWatch() {
     sharedWatch = await Location.watchPositionAsync(
       { accuracy, timeInterval: 3000, distanceInterval: 10 },
       broadcastFix,
+      // expo-location ends the native stream on ANY CoreLocation error (even
+      // the transient kCLErrorLocationUnknown), leaving a dead watch. Reopen it.
+      () => {
+        sharedWatch?.remove();
+        sharedWatch = null;
+        setTimeout(() => { if (watchRefs > 0) void startSharedWatch(); }, 2000);
+      },
     );
   } catch (err) {
     console.warn('[DriverLocation] watchPositionAsync failed — retrying in 5s', err);
@@ -701,22 +715,18 @@ export function useDriverLocation({ enabled = true, isOnTrip = false }: Options 
        * If this ever needs revisiting, the decision and its cost are in
        * docs/superpowers/plans/2026-08-31-production-readiness.md §2.3.
        */
-      let bgStatus: Location.PermissionStatus | 'skipped' = 'skipped';
+      // Never awaited: an unanswered Always prompt used to hold the watch and
+      // the task below hostage. Neither needs it; it only extends tracking to
+      // an app the driver swiped away.
       if (isOnTrip && Platform.OS === 'ios') {
         // Don't re-prompt on every trip: if it was already decided, respect that.
-        const existing = await Location.getBackgroundPermissionsAsync();
-        if (existing.status === 'granted') {
-          bgStatus = existing.status;
-        } else if (existing.canAskAgain) {
-          bgStatus = (await Location.requestBackgroundPermissionsAsync()).status;
-        } else {
-          bgStatus = existing.status;
-        }
-        if (bgStatus !== 'granted') {
-          // Not fatal: the trip still tracks while the app is open. The driver has
-          // simply chosen not to be tracked with the app closed.
-          console.warn('[DriverLocation] Background location not granted — on-trip tracking is foreground-only');
-        }
+        void Location.getBackgroundPermissionsAsync()
+          .then((existing) =>
+            existing.status !== 'granted' && existing.canAskAgain
+              ? Location.requestBackgroundPermissionsAsync()
+              : existing,
+          )
+          .catch(() => {});
       }
 
       // ── 2. Mock provider check ────────────────────────────────────────
@@ -752,7 +762,10 @@ export function useDriverLocation({ enabled = true, isOnTrip = false }: Options 
       // is what put the location indicator in the Dynamic Island with the app
       // closed). When the trip ends this effect re-runs with isOnTrip false and
       // the cleanup below releases the tracking ref.
-      if (!cancelledRef.current && isOnTrip && bgStatus === 'granted') {
+      // Foreground permission is enough to START it (expo checks only that):
+      // started while the app is open it keeps running, with iOS's blue pill,
+      // and unlike the watch it never auto-pauses (run 47210393943 #6).
+      if (!cancelledRef.current && isOnTrip) {
         bgTrackingRefs++;
         bgAcquiredRef.current = true;
         await startBackgroundLocationTracking(isOnTrip);

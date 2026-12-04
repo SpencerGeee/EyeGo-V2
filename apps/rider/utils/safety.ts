@@ -1,4 +1,5 @@
 import { Share } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { reverseGeocode } from './geocoding';
 import { notify } from '@eyego/ui';
 
@@ -35,6 +36,18 @@ import { notify } from '@eyego/ui';
  */
 
 /** Where the public tracking page lives, derived from the API's own origin. */
+/**
+ * Copy first, then offer the sheet. The share button did nothing at all on the
+ * test sims (run 47210393943 #10): no sheet, no error. The link is now on the
+ * clipboard and said so before iOS gets a chance to swallow the presentation;
+ * `url` is dropped because the message already carries it (iOS showed it twice).
+ */
+async function shareLink(message: string, url: string) {
+  await Clipboard.setStringAsync(url).catch(() => {});
+  notify('Tracking link copied', 'Paste it anywhere, or pick an app to send it.', { tone: 'success' });
+  await Share.share({ message, title: 'Track my EyeGo Ride' });
+}
+
 function trackingUrl(shortId: string): string {
   const apiBase =
     process.env.EXPO_PUBLIC_API_URL?.replace('/v1', '').replace('/api', '') ?? 'https://eyego.app';
@@ -106,11 +119,7 @@ export const shareLiveTracking = async (
     const url = trackingUrl(shortId);
     const message = `I'm on an EyeGo trip with ${driverName} (${vehicleInfo}). Follow my ride live here: ${url}`;
 
-    await Share.share({
-      message,
-      url, // iOS only
-      title: 'Track my EyeGo Ride',
-    });
+    await shareLink(message, url);
   } catch (error) {
     notify(null, 'Could not share live tracking link.');
   }
@@ -127,11 +136,7 @@ export const shareSearchingTrip = async (shortId: string | null | undefined, des
       return;
     }
     const url = trackingUrl(shortId);
-    await Share.share({
-      message: `I'm getting an EyeGo ride${destination ? ` to ${destination}` : ''}. Follow it live here: ${url}`,
-      url, // iOS only
-      title: 'Track my EyeGo Ride',
-    });
+    await shareLink(`I'm getting an EyeGo ride${destination ? ` to ${destination}` : ''}. Follow it live here: ${url}`, url);
   } catch {
     notify(null, 'Could not share live tracking link.');
   }

@@ -526,12 +526,16 @@ export default function HomeScreen() {
    * re-register (fresh coordinates, fresh presence) once per mount.
    */
   const resumedShiftRef = useRef(false);
+  // A live trip is a shift too: the server drops a driver whose socket was gone
+  // 45 s (the relaunch itself), so serverOnline reads false mid-trip and the
+  // header said OFFLINE over "Trip in progress" (run 47210393943 #7).
+  const onDutyElsewhere = walletData?.serverOnline === true || tripLive;
   useEffect(() => {
-    if (resumedShiftRef.current || walletData?.serverOnline !== true || isOnline || goOnline.isPending) return;
+    if (resumedShiftRef.current || !onDutyElsewhere || isOnline || goOnline.isPending) return;
     resumedShiftRef.current = true;
     goOnline.mutate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [walletData?.serverOnline, isOnline]);
+  }, [onDutyElsewhere, isOnline]);
 
   const goOffline = useMutation({
     mutationFn: () => driverApi.goOffline(),

@@ -707,6 +707,9 @@ async function settleTip(reference) {
         type: 'TIP',
         amountPesewas: intent.amountPesewas,
         description: 'Tip from your rider',
+        // Without it the trip detail summed tips WHERE tripId = … and got 0
+        // (run 47210393943 #13).
+        tripId: intent.booking.tripId ?? null,
         balanceBeforePesewas: after - intent.amountPesewas,
         balanceAfterPesewas: after,
         paystackRef: reference,

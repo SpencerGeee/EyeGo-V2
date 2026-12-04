@@ -615,6 +615,7 @@ export const Camera = React.forwardRef<CameraRef, CameraProps>(function Camera(
         Math.max(0, inset.bottom),
         winH,
       );
+      const squeezedV = Math.max(0, inset.top) + Math.max(0, inset.bottom) > winH * 0.6;
       const [padLeft, padRight] = clampAxis(
         Math.max(0, inset.left),
         Math.max(0, inset.right),
@@ -645,7 +646,11 @@ export const Camera = React.forwardRef<CameraRef, CameraProps>(function Camera(
         padding: { top: padTop, right: padRight, bottom: padBottom, left: padLeft },
         duration: animated ? 500 : 0,
         ...(Number.isFinite(view?.bearing) ? { bearing: view!.bearing } : null),
-        ...(Number.isFinite(view?.pitch) ? { pitch: view!.pitch } : null),
+        // A tilted camera needs vertical room. When the insets ate more than
+        // 60% of the height (a 667 pt SE under a tall sheet) the pitched
+        // framing put the horizon in the only visible strip: a black map
+        // with no route or pins (run 47210393943 #4). Flat there instead.
+        ...(squeezedV ? { pitch: 0 } : Number.isFinite(view?.pitch) ? { pitch: view!.pitch } : null),
       });
     },
   }));

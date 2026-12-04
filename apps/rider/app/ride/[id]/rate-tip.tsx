@@ -4,6 +4,7 @@ import {
   StyleSheet,
   Pressable,
   TextInput,
+  Alert,
   } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -248,13 +249,30 @@ export default function RateTipScreen() {
   });
 
   const handleFinish = useCallback(() => {
-    if (rating > 0 || finalTipPesewas > 0) {
+    // Money moves only after an explicit yes naming amount and source
+    // (run 47210393943 #12: tip charged "by MoMo" with no confirm step).
+    if (finalTipPesewas > 0) {
+      if (!user?.phone) {
+        notify('Add a mobile money number', 'Tips are paid by mobile money. Add a number in Payment, then try again.', { tone: 'info' });
+        return;
+      }
+      Alert.alert(
+        `Send a ${formatGhs(finalTipPesewas)} tip?`,
+        `We'll request ${formatGhs(finalTipPesewas)} from your mobile money number ${String(user.phone).replace(/\d(?=\d{3})/g, '•')}. You approve it on your phone.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Send tip', onPress: () => submitFeedback.mutate() },
+        ],
+      );
+      return;
+    }
+    if (rating > 0) {
       submitFeedback.mutate();
     } else {
       clearRideState();
       router.replace('/(tabs)/home' as Href);
     }
-  }, [rating, finalTipPesewas, submitFeedback, clearRideState, router]);
+  }, [rating, finalTipPesewas, submitFeedback, clearRideState, router, user?.phone]);
 
   const handleSkip = useCallback(() => {
     clearRideState();

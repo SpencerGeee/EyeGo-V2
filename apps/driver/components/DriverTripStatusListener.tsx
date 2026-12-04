@@ -55,6 +55,9 @@ function safeRead(obj: unknown, key: string, fallback?: string): string | undefi
  * Banners are suppressed on the screens that already render their own (chat,
  * tracking, active, dispatch) to avoid double-firing.
  */
+/** Screens that render their own banners/navigation: no app-wide banner there. */
+const SUPPRESSED_ON = new Set(['chat', 'tracking', 'active', 'dispatch']);
+
 export function DriverTripStatusListener() {
   const router = useRouter();
   const segments = useSegments();
@@ -116,6 +119,9 @@ export function DriverTripStatusListener() {
       icon: keyof typeof Ionicons.glyphMap = 'notifications',
       opts: { tone?: ToastTone; title?: string; durationMs?: number; dest?: BannerDest | null } = {},
     ) => {
+      // A banner raised where it can't render would never start its dismiss
+      // timer and popped up minutes later, already read (run 47210393943 #8).
+      if (segmentsRef.current.some((s) => SUPPRESSED_ON.has(s))) return;
       setToast({
         message: msg,
         icon,
@@ -416,9 +422,7 @@ export function DriverTripStatusListener() {
   }, [isLoggedIn, showBanner]);
 
   // Suppress on screens that render their own banners/navigation.
-  const isOnChat = segments.some((s) => s === 'chat');
-  const isOnTrip = segments.some((s) => s === 'tracking' || s === 'active' || s === 'dispatch');
-  if (!toast || isOnChat || isOnTrip) return null;
+  if (!toast || segments.some((s) => SUPPRESSED_ON.has(s))) return null;
 
   const dest = toast.dest ?? null;
 

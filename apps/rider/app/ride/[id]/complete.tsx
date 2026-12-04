@@ -6,9 +6,9 @@ import {
   Pressable,
   Share,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { markTripTold } from '../../../stores/rideEnded.store';
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, Stack, type Href } from 'expo-router';
 import { MotiView, goDeeper, goBack, goOut } from '@eyego/ui';
 import { Ionicons } from '@expo/vector-icons';
 import { useShallow } from 'zustand/react/shallow';
@@ -27,6 +27,7 @@ export default function TripCompleteScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { id, bookingId: paramBookingId, viewOnly } = useLocalSearchParams<{ id: string; bookingId?: string; viewOnly?: string }>();
   const isViewOnly = viewOnly === '1';
+  const insetsTop = useSafeAreaInsets().top;
   const router = useRouter();
   // This IS the ending, told — the away feed must not tell it again on reopen.
   useEffect(() => {
@@ -490,6 +491,21 @@ export default function TripCompleteScreen() {
     <SafeAreaView style={styles.safe}>
       {/* Ambient top glow */}
       <View style={[styles.topGlow, { backgroundColor: withOpacity(colors.primary, 0.06) }]} pointerEvents="none" />
+      {/* Opened from history: a past receipt gets a way back at the top and
+          the edge swipe, not a dead end (run 47210393943 #14). A ride that
+          just ended keeps neither: there is no list behind it. */}
+      <Stack.Screen options={{ gestureEnabled: isViewOnly }} />
+      {isViewOnly && (
+        <Pressable
+          onPress={() => goBack()}
+          hitSlop={12}
+          style={{ position: 'absolute', top: insetsTop + 8, left: 16, zIndex: 10, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceContainerHigh }}
+          accessibilityRole="button"
+          accessibilityLabel="Back to your trips"
+        >
+          <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
+        </Pressable>
+      )}
 
       <ScrollView
         contentContainerStyle={styles.scroll}

@@ -442,7 +442,9 @@ export default function ActiveTripScreen() {
   }, [isActiveTrip]);
 
   useDriverSocket({ tripId: id, enabled: !!trip });
-  const { location } = useDriverLocation({ enabled: isActiveTrip });
+  // isOnTrip: nav accuracy + the never-pausing background task. Nothing passed
+  // it, so trips ran on the iOS-pausable watch alone (run 47210393943 #6).
+  const { location } = useDriverLocation({ enabled: isActiveTrip, isOnTrip: true });
 
   // The puck's bearing is derived inside the shared interpolator now
   // (packages/maps/src/puck.ts) — same rule as before (GPS course while moving,

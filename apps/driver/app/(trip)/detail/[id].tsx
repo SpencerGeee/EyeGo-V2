@@ -215,7 +215,7 @@ export default function TripDetailScreen() {
               label="Fare/Seat"
               // What each seat actually paid; trip.farePerSeatPesewas is the route list price,
               // which an on-demand ride never charges (run 45876255150 #25: showed GH₵28).
-              value={`${formatGhs(seatTotal > 0 ? Math.round(totals.gross / seatTotal) : trip?.farePerSeatPesewas ?? null, { showDecimals: false })}`}
+              value={`${formatGhs(seatTotal > 0 ? Math.round(totals.gross / seatTotal) : trip?.farePerSeatPesewas ?? null)}`}
               colors={colors}
             />
           </View>
