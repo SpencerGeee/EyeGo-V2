@@ -344,6 +344,8 @@ export default function ActiveTripScreen() {
    * for a passenger record.
    */
   const [sheetPassenger, setSheetPassenger] = useState<PassengerSheetData | null>(null);
+  /** Bottom of the floating back/SOS bar: the sheet's full detent stops under it (run 47417526545 #6). */
+  const [topBarBottom, setTopBarBottom] = useState(0);
 
   /**
    * ── NEVER HAND OVER BETWEEN TWO MODALS IN ONE COMMIT ────────────────────
@@ -1692,7 +1694,11 @@ export default function ActiveTripScreen() {
       </DriverSurfaceMap>
 
       {/* Floating chrome: back, where this trip goes, and SOS. */}
-      <View style={[styles.tripTopBar, { top: insets.top + spacing.sm }]} pointerEvents="box-none">
+      <View
+        style={[styles.tripTopBar, { top: insets.top + spacing.sm }]}
+        pointerEvents="box-none"
+        onLayout={(e) => setTopBarBottom(Math.ceil(e.nativeEvent.layout.y + e.nativeEvent.layout.height + spacing.sm))}
+      >
         <Pressable
           onPress={() => goBack()}
           hitSlop={8}
@@ -1832,7 +1838,7 @@ export default function ActiveTripScreen() {
         </View>
       </TripStages>
 
-      {tripStage !== 'idle' ? <DriverSheetHost current={tripStage} previous={previousStage} /> : null}
+      {tripStage !== 'idle' ? <DriverSheetHost current={tripStage} previous={previousStage} topClearance={topBarBottom} /> : null}
 
       {/*
         ONE ACTION, PINNED — below the sheet's content, above everything, and

@@ -706,6 +706,26 @@ async function refundBookingForDriverCancellation(tx, booking, reasonLabel = 'Dr
 }
 
 /**
+ * The booking + platform fee inside an on-demand fare (fare.calculator
+ * `calculateFare` on-demand: total = ride + percentOf(ride, bookingFeeRate) +
+ * platformFee). Solved back from the trip's pinned rates, since only the total
+ * is stored. 0 when it does not fit (seat trips, unpinned rows, a discounted
+ * total), and the receipt falls back to one "Ride" line.
+ * ponytail: route changes add per-delta rounding, so ±1 pesewa is accepted.
+ */
+function onDemandFeesIn(trip, ridePlusFees) {
+  if (!trip || trip.routeId || trip.bookingFeeRate == null || !(ridePlusFees > 0)) return 0;
+  const platform = trip.platformFeePesewas ?? 0;
+  const est = Math.round((ridePlusFees - platform) / (1 + trip.bookingFeeRate));
+  for (const ride of [est, est - 1, est + 1]) {
+    if (ride > 0 && Math.abs(ride + percentOf(ride, trip.bookingFeeRate) + platform - ridePlusFees) <= 1) {
+      return ridePlusFees - ride;
+    }
+  }
+  return 0;
+}
+
+/**
  * Get receipt for a booking.
  */
 async function getReceipt(bookingId, userId) {
@@ -773,6 +793,11 @@ async function getReceipt(bookingId, userId) {
     .aggregate({ where: { bookingId: booking.id, gatewayResponse: 'TIP', status: 'SUCCESS' }, _sum: { amountPesewas: true } })
     .catch(() => null);
 
+  const extras = tripFare
+    ? tripFare.cargoSurchargePesewas + tripFare.deviationSurchargePesewas + (booking.waitFeePesewas || 0)
+    : 0;
+  const riderFees = tripFare ? onDemandFeesIn(booking.trip, tripFare.totalPesewas - extras) : 0;
+
   return {
     ...(receipt ?? {}),
     // Always present, Receipt row or not: a cash ride has none, and the app's
@@ -785,12 +810,15 @@ async function getReceipt(bookingId, userId) {
     booking,
     fareBreakdown: tripFare
       ? {
-          baseFarePesewas: tripFare.totalPesewas - tripFare.cargoSurchargePesewas - tripFare.deviationSurchargePesewas,
-          surcharges: tripFare.cargoSurchargePesewas + tripFare.deviationSurchargePesewas,
-          // Receipt.platformFeePesewas is the DRIVER's commission, not a rider
-          // charge; the rider's total already holds every fee. Showing it drew a
-          // "Service fee" row the total did not add up to (run 45876255150 #24).
-          platformFeePesewas: 0,
+          // Ride + surcharges + fees = total, by construction. The wait fee is a
+          // surcharge here; it used to sit inside the ride line while the app
+          // also drew a "Waiting time" row, so the rows over-added.
+          baseFarePesewas: tripFare.totalPesewas - extras - riderFees,
+          surcharges: extras,
+          // NOT Receipt.platformFeePesewas — that is the DRIVER's commission
+          // (run 45876255150 #24). This is the rider's booking + platform fee,
+          // the same split the driver's summary names (run 47417526545 #8).
+          platformFeePesewas: riderFees,
           discount: receipt?.discountAppliedPesewas ?? 0,
           tip: tips?._sum?.amountPesewas ?? 0,
           total: tripFare.totalPesewas,

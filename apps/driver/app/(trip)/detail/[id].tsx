@@ -44,6 +44,10 @@ export default function TripDetailScreen() {
     queryFn: () => driverApi.getTripById(id!),
     select: (r) => r.data.data?.trip ?? null,
     enabled: !!id && typeof id === 'string',
+    // The complete screen caches this key at drop-off, and the app-wide 5 min
+    // staleTime then served that pre-tip copy here: a tip paid after the trip
+    // never showed (run 47417526545 #10). Always re-read on open.
+    staleTime: 0,
   });
 
   // D8: guard after all hooks — navigate back for invalid id

@@ -84,6 +84,12 @@ export interface SnapSheetProps {
   gap?: number;
   /** Highest the top edge may go, as a fraction of the screen. */
   maxHeightPct?: number;
+  /**
+   * Screen y the top edge must stay below — floating chrome over the map (a
+   * back/SOS bar). Without it the full detent parked the grabber under that
+   * bar, which then ate "Show less" and the drag down (run 47417526545 #6).
+   */
+  topClearance?: number;
   /** Slide up from below on mount. */
   animateOnMount?: boolean;
   /** Surface styling (border, shadow). Never padding: see `gutter`. */
@@ -115,6 +121,7 @@ export function SnapSheet({
   gutter = 20,
   gap = 14,
   maxHeightPct = 0.88,
+  topClearance = 0,
   animateOnMount = true,
   style,
   testID,
@@ -132,7 +139,7 @@ export function SnapSheet({
     set(h);
   };
 
-  const minTop = Math.max(insets.top + 8, Math.round(screenH * (1 - maxHeightPct)));
+  const minTop = Math.max(insets.top + 8, Math.round(screenH * (1 - maxHeightPct)), topClearance);
   // Padding a footer-less sheet keeps clear of the home indicator.
   const tailPad = footer ? 0 : Math.max(insets.bottom, 12);
   const chrome = GRAB_H + GLOW_CORRIDOR - 8;

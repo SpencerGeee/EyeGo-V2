@@ -30,7 +30,12 @@ const haversineKm = (aLat, aLng, bLat, bLng) => haversineMeters(aLat, aLng, bLat
  *    permanently in this degraded mode without knowing it.
  */
 
-const MAPBOX_TOKEN = process.env.MAPBOX_ACCESS_TOKEN || process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
+// MAPBOX_SECRET_TOKEN is the one the API actually defines (config/env.js, and
+// geo.service's routes read it). The two names below never exist on the server,
+// so the matrix never ran: quotes and dispatch ranking were the free-flow guess
+// ("5 min away" for a 13-min, 4.8 km-by-road pickup — run 47417526545 #3).
+const MAPBOX_TOKEN =
+  require('../config/env').MAPBOX_SECRET_TOKEN || process.env.MAPBOX_ACCESS_TOKEN || process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
 /**
  * `driving-traffic`, NOT `driving`.
  *

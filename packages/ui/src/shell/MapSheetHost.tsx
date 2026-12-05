@@ -70,6 +70,8 @@ export interface MapSheetHostProps<TStage extends string = string> {
    * shorter and tighter, and a dimmer edge light.
    */
   liveStages?: readonly TStage[];
+  /** Screen y the sheet's top edge stays below (floating chrome). See SnapSheet. */
+  topClearance?: number;
 }
 
 export function MapSheetHost<TStage extends string = string>({
@@ -84,6 +86,7 @@ export function MapSheetHost<TStage extends string = string>({
   grabberColor = 'rgba(255,255,255,0.18)',
   stageOrder,
   liveStages,
+  topClearance,
 }: MapSheetHostProps<TStage>) {
   const slots = useSheetSlots((s) => s.slots);
 
@@ -169,6 +172,7 @@ export function MapSheetHost<TStage extends string = string>({
     return (
       <SnapSheet
         resetKey={String(current)}
+        topClearance={topClearance}
         // Rows flow in on a stage change (Cascade animates on mount only, so a
         // live ETA re-render never replays it).
         peek={<Animated.View style={incomingStyle}><Cascade strength="live">{sec.peek}</Cascade></Animated.View>}

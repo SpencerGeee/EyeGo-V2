@@ -169,7 +169,7 @@ const MILESTONE_COPY: Record<string, Pick<Copy, 'title' | 'body' | 'icon'>> = {
   MILESTONE_DRIVER_ASSIGNED: { title: 'Driver assigned', body: 'A driver accepted your ride.', icon: 'person-outline' },
   MILESTONE_DRIVER_EN_ROUTE: { title: 'Driver on the way', body: 'Your driver is heading to your pickup.', icon: 'car-outline' },
   MILESTONE_ARRIVED_AT_PICKUP: { title: 'Driver arrived', body: 'Your driver reached your pickup.', icon: 'location-outline' },
-  MILESTONE_IN_PROGRESS: { title: 'Trip started', body: 'You were on your way.', icon: 'navigate-outline' },
+  MILESTONE_IN_PROGRESS: { title: 'Trip started', body: 'You’re on your way.', icon: 'navigate-outline' },
 };
 
 export function describeOutcome(o: AwayOutcome): Pick<Copy, 'title' | 'body' | 'icon' | 'tone'> {

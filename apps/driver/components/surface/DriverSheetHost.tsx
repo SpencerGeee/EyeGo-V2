@@ -30,13 +30,15 @@ import { DRIVER_SHEET_CHROME, type DriverStage } from './driverStage';
 export interface DriverSheetHostProps {
   current: DriverStage;
   previous: DriverStage | null;
+  /** Screen y the sheet stays below — the trip screen's back/SOS bar. */
+  topClearance?: number;
 }
 
 const DRIVER_STAGE_ORDER: readonly DriverStage[] = ['idle', 'enroute', 'arrived', 'intrip'];
 /** Everything after idle happens on the road: the shorter assembly. */
 const DRIVER_LIVE_STAGES: readonly DriverStage[] = ['enroute', 'arrived', 'intrip'];
 
-export function DriverSheetHost({ current, previous }: DriverSheetHostProps) {
+export function DriverSheetHost({ current, previous, topClearance }: DriverSheetHostProps) {
   const colors = useColors();
   return (
     <MapSheetHost<DriverStage>
@@ -49,6 +51,7 @@ export function DriverSheetHost({ current, previous }: DriverSheetHostProps) {
       grabberColor={colors.outline}
       stageOrder={DRIVER_STAGE_ORDER}
       liveStages={DRIVER_LIVE_STAGES}
+      topClearance={topClearance}
       /* 20, not the host's 32: the rider home board sits at 20 and the driver's
          cards read as "constricted to the middle" at 32 on a 390pt handset. */
       bodyStyle={{ paddingHorizontal: spacing.lg }}
