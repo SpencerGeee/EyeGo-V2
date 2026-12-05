@@ -1299,7 +1299,7 @@ async function completeTripOnce(tripId) {
             driverId: trip.driverId,
             type: 'CASH_EARNING',
             amountPesewas: cashEarningsTotal,
-            description: 'Cash collected in person',
+            description: 'Cash fare, after commission',
             balanceBeforePesewas: balanceNow,
             balanceAfterPesewas: balanceNow,
             tripId,

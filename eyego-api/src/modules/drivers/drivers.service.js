@@ -3745,9 +3745,14 @@ async function getEarningsBreakdown(driverId, period = 'week') {
   const dailyBreakdown = [...byDay.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
   const commissionOf = (type) => Math.abs(deductionsAgg.find((g) => g.type === type)?._sum.amountPesewas ?? 0);
   const deductions = Math.max(0, commissionOf('COMMISSION_DEDUCTION') - commissionOf('COMMISSION_REFUND'));
+  // Every earning row is already NET of commission (TRIP_EARNING, and CASH_EARNING
+  // = fare − commission), and every commission row is cash commission. So Fares
+  // adds it back and Net does not take it off again: the statement subtracted
+  // cash commission twice (run 47417526545 #9, Net 46.66 against a true 54.67).
+  const earnings = earningsAgg._sum.amountPesewas ?? 0;
 
   return {
-    totalEarningsPesewas: earningsAgg._sum.amountPesewas ?? 0,
+    totalEarningsPesewas: earnings + deductions,
     // Trips, not ledger rows — one trip writes up to three earning rows
     // (fare, cash, promo subsidy), so the row count over-counted.
     totalTrips: tripsData.length,
@@ -3755,11 +3760,7 @@ async function getEarningsBreakdown(driverId, period = 'week') {
     totalBonuses: bonusAgg._sum.amountPesewas ?? 0,
     // Commission rows store a positive amount — see signedLedgerAmount.
     totalDeductions: deductions,
-    netEarnings:
-      (earningsAgg._sum.amountPesewas ?? 0) +
-      (tipsAgg._sum.amountPesewas ?? 0) +
-      (bonusAgg._sum.amountPesewas ?? 0) -
-      deductions,
+    netEarnings: earnings + (tipsAgg._sum.amountPesewas ?? 0) + (bonusAgg._sum.amountPesewas ?? 0),
     averagePerTripPesewas: tripsData.length > 0
       ? wholePesewas((earningsAgg._sum.amountPesewas ?? 0) / tripsData.length)
       : 0,
