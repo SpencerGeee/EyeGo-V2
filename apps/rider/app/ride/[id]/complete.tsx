@@ -302,8 +302,11 @@ export default function TripCompleteScreen() {
       null;
     if (!raw) return null;
     const words = String(raw).replace(/_/g, ' ').toLowerCase();
-    return words.charAt(0).toUpperCase() + words.slice(1);
-  }, [selectedTrip?.paymentMethod, activeBooking]);
+    const label = words.charAt(0).toUpperCase() + words.slice(1);
+    // Tips always go by MoMo; "Cash" under a total that includes one read wrong
+    // (run 47464816272 #22).
+    return words === 'cash' && Number(fareBreakdown?.tip) > 0 ? 'Cash + MoMo tip' : label;
+  }, [selectedTrip?.paymentMethod, activeBooking, fareBreakdown?.tip]);
 
   /** The day the ride ended, for the receipt's own dateline. */
   const completedLabel = useMemo(() => {

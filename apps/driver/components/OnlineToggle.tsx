@@ -22,8 +22,11 @@ export function OnlineToggle({ isOnline, loading, onToggle }: Props) {
    * from the presence beat decides it.
    */
   const status = useDriverStore((s) => s.dispatchStatus);
-  const held = isOnline && status?.dispatchable === false;
-  const label = !isOnline ? 'OFFLINE' : !held ? 'ONLINE' : status?.reason === 'REQUESTS_PAUSED' ? 'PAUSED' : 'NOT RECEIVING';
+  // A trip makes the driver undispatchable by design: say ON TRIP, not an amber
+  // NOT RECEIVING (run 47464816272 #7).
+  const onTrip = useDriverStore((s) => !!s.activeTripId);
+  const held = isOnline && !onTrip && status?.dispatchable === false;
+  const label = !isOnline ? 'OFFLINE' : onTrip ? 'ON TRIP' : !held ? 'ONLINE' : status?.reason === 'REQUESTS_PAUSED' ? 'PAUSED' : 'NOT RECEIVING';
   const tint = !isOnline ? driverColors.offline : held ? driverColors.warning : driverColors.online;
 
   return (

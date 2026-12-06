@@ -549,7 +549,13 @@ export default function TripCompleteScreen() {
                   (run 46902192220 #22: "15%" of 60.20 read as 9.03, it was 15% of 55.80). */}
               {(() => {
                 const pct = Math.round(commissionRate * 100);
-                const base = commissionRate > 0 ? Math.round(commissionTotal / commissionRate) : 0;
+                // The trip's own fee column when it has one: commission ÷ rate
+                // rounds, and the split read 47.73 + 3.92 against the rider's
+                // 47.74 + 3.91 (run 47464816272 #20).
+                const pinnedFee = Number((completedTrip as any)?.platformFeePesewas);
+                const base = Number.isFinite(pinnedFee) && pinnedFee > 0
+                  ? totalPaidPesewas + totalCash - pinnedFee
+                  : commissionRate > 0 ? Math.round(commissionTotal / commissionRate) : 0;
                 const fees = totalPaidPesewas + totalCash - base;
                 return base > 0 && fees >= 50
                   ? `EyeGo Commission (${pct}% of ${formatGhs(base)} ride fare; ${formatGhs(fees)} in fees is all yours)`

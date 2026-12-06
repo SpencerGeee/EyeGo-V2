@@ -32,6 +32,7 @@ const {
   expireStaleTrips,
   liveUnstartedTripFilter,
   liveInFlightTripFilter,
+  IN_FLIGHT_STATUSES,
 } = require('../../services/stale-trips');
 const { percentOf, formatGhs, assertPesewas, wholePesewas } = require("../../utils/money");
 
@@ -3674,6 +3675,13 @@ async function getEarningsBreakdown(driverId, period = 'week') {
       startDate.setDate(startDate.getDate() - 7);
   }
 
+  // Cash commission is taken at boarding, the fare row lands at completion: a
+  // trip in flight showed "Fares 7.16 / Net 0.00" (run 47464816272 #12). Its
+  // commission joins the statement with its fare.
+  const inFlightIds = (await prisma.trip.findMany({
+    where: { driverId, status: { in: [...IN_FLIGHT_STATUSES] } },
+    select: { id: true },
+  })).map((t) => t.id);
   const [earningsAgg, tipsAgg, deductionsAgg, bonusAgg, tripsData, dailyRows] = await Promise.all([
     // EARNINGS_CREDIT (online-paid, wallet-credited) + CASH_EARNING (collected in
     // person, ledger-only). Counting only the former reported zero earnings and
@@ -3694,7 +3702,12 @@ async function getEarningsBreakdown(driverId, period = 'week') {
     // it back down; both store a positive amount.
     prisma.walletTransaction.groupBy({
       by: ['type'],
-      where: { driverId, type: { in: ['COMMISSION_DEDUCTION', 'COMMISSION_REFUND'] }, createdAt: { gte: startDate } },
+      where: {
+        driverId,
+        type: { in: ['COMMISSION_DEDUCTION', 'COMMISSION_REFUND'] },
+        createdAt: { gte: startDate },
+        ...(inFlightIds.length ? { OR: [{ tripId: null }, { tripId: { notIn: inFlightIds } }] } : {}),
+      },
       _sum: { amountPesewas: true },
     }),
     prisma.walletTransaction.aggregate({

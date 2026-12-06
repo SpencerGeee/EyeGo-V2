@@ -1648,7 +1648,9 @@ export default function ActiveTripScreen() {
     );
 
   /** Room kept under the sheet's content for the pinned action bar. */
-  const actionBarSpace = statusInfo.next ? 96 + insets.bottom : 0;
+  // 96 left "Manage trip" under the slider (run 47464816272 #14): the bar is
+  // padding + 64 pt slider + safe area, and the sheet needs to scroll past it.
+  const actionBarSpace = statusInfo.next ? 140 + insets.bottom : 0;
 
   return (
     /**

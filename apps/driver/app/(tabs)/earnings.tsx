@@ -451,10 +451,12 @@ export default function EarningsScreen() {
                     </View>
                   }
                   title={tx.description || (credit ? 'Wallet credit' : 'Wallet debit')}
-                  subtitle={`${dayMonth(when)} · ${clockTime(when)}`}
+                  // Cash is in the driver's pocket, not the wallet: shown, but
+                  // not as a balance credit, so the rows add up (run 47464816272 #21).
+                  subtitle={`${dayMonth(when)} · ${clockTime(when)}${tx.type === 'CASH_EARNING' ? ' · cash in hand, not in balance' : ''}`}
                   subtitleLines={1}
-                  value={`${credit ? '+' : '−'}${formatGhs(Math.abs(amount))}`}
-                  valueColor={credit ? colors.online : colors.error}
+                  value={tx.type === 'CASH_EARNING' ? formatGhs(Math.abs(amount)) : `${credit ? '+' : '−'}${formatGhs(Math.abs(amount))}`}
+                  valueColor={tx.type === 'CASH_EARNING' ? colors.onSurfaceVariant : credit ? colors.online : colors.error}
                 />
               );
             })

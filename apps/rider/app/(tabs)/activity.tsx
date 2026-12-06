@@ -20,7 +20,8 @@ import { useColors, Colors } from '../../utils/useColors';
 import { Text, Pressable, MorphSource, useMorph, backgroundScrollPauseProps, AnimatedList, Entrance, Button, GradientGlowBorder, usePressScale, bookingStatusLabel, Loader, goDeeper, notify } from '@eyego/ui';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { tripsApi } from '@eyego/api';
+import { tripsApi, ridesApi } from '@eyego/api';
+import { SEARCHING_STATUSES } from '../../stores/trip.store';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Alert } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
@@ -325,7 +326,11 @@ function LiveRequestCard({ colors, styles }: { colors: Colors; styles: ReturnTyp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [req?.status, req?.matchedTripId]);
 
-  if (!pendingTripRequestId) return null;
+  // Home adopts ANY live ride into pendingTripRequestId, so a boarded trip
+  // showed "REQUESTING A TRIP" here (run 47464816272 #11). Only a search is one.
+  const { data: active } = useQuery({ queryKey: ['rides', 'active'], queryFn: () => ridesApi.active(), staleTime: 5_000 });
+  const activeStatus = active?.trip?.tripId === pendingTripRequestId ? active.trip.status : null;
+  if (!pendingTripRequestId || (activeStatus && !SEARCHING_STATUSES.includes(activeStatus))) return null;
 
   return (
     <GradientGlowBorder

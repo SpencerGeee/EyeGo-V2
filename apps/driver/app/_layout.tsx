@@ -615,14 +615,19 @@ export default function RootLayout() {
      * query plus a Redis GET is nothing next to a driver missing the work.
      */
     const OFFER_POLL_MS = 2000;
+    // One read in flight at a time: on a slow server the 2 s timer stacked them
+    // to 3/s and the backlog starved the accept POST for two minutes (run
+    // 47464816272 #2).
+    let polling = false;
     const poll = setInterval(() => {
       const s = useDriverTripStore.getState();
       // Only a genuinely live trip suppresses the poll. `snapshot` alone was too
       // broad: it stays populated after a trip ends until something clears it,
       // and a stale snapshot silently switched the safety net off for the rest
       // of the session — which is the state a driver is in for most of a shift.
-      if (s.snapshot && isLiveTripStatus(s.snapshot.status)) return;
-      void s.hydrate();
+      if (polling || (s.snapshot && isLiveTripStatus(s.snapshot.status))) return;
+      polling = true;
+      void s.hydrate().finally(() => { polling = false; });
     }, OFFER_POLL_MS);
 
     return () => {

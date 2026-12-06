@@ -556,7 +556,7 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
 }));
 
 /** Statuses where the system is still looking for a driver. */
-const SEARCHING_STATUSES: TripStatus[] = ['REQUESTED', 'MATCHING', 'REASSIGNING'];
+export const SEARCHING_STATUSES: TripStatus[] = ['REQUESTED', 'MATCHING', 'REASSIGNING'];
 
 /**
  * The whole stage machine, as one pure function.

@@ -73,7 +73,7 @@ if (!TaskManager.isTaskDefined(DRIVER_LOCATION_TASK)) {
     }
     const locations = data?.locations as Location.LocationObject[] | undefined;
     const latest = locations?.[locations.length - 1];
-    if (!latest) return;
+    if (!latest || isOlderThanReported(latest.timestamp)) return;
     // Foreground: the task is the trip's pause-proof source, so feed the same
     // broadcaster the watch does — screens and the stale-watch clock see it too.
     if (fixListeners.size > 0) {
@@ -430,7 +430,18 @@ function reportFix(pos: Location.LocationObject, heading: number) {
 let lastWatchFixAt = 0;
 const WATCH_STALE_MS = 60_000;
 
+/**
+ * A position never goes backwards in time. A restarted watch, the one-shot and
+ * the launch seed all hand back CoreLocation's CACHED fix with its old
+ * timestamp; that overwrote a fresh task fix 9 s later and the heartbeat then
+ * re-sent a 10-minute-old position for the rest of the leg (run 47464816272 #1).
+ */
+function isOlderThanReported(timestamp: number | undefined): boolean {
+  return !!(timestamp && lastReportedFix?.fixAt && timestamp < lastReportedFix.fixAt);
+}
+
 function broadcastFix(pos: Location.LocationObject) {
+  if (isOlderThanReported(pos.timestamp)) return;
   lastWatchFixAt = Date.now();
   // Resolved and reported ONCE, then handed to every consumer, so all of them
   // agree on the heading and the server hears about the fix a single time.

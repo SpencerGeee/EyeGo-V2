@@ -393,7 +393,15 @@ async function forDriver(driverId, sinceMs, { days } = {}) {
   const pausedNow = days
     ? true
     : (await prisma.driver.findUnique({ where: { id: driverId }, select: { requestsPaused: true } }))?.requestsPaused === true;
+  // A lapse the driver then accepted anyway (a slow accept landing after the
+  // timer) is not a miss: Alerts said "Missed a ride request" for a ride they
+  // drove (run 47464816272 #18).
+  const missedTripIds = dispatchFacts.filter((f) => f.type === 'OFFER_MISSED' && f.tripId).map((f) => f.tripId);
+  const driven = missedTripIds.length
+    ? new Set((await prisma.trip.findMany({ where: { id: { in: missedTripIds }, driverId }, select: { id: true } })).map((t) => t.id))
+    : new Set();
   for (const f of dispatchFacts) {
+    if (f.type === 'OFFER_MISSED' && driven.has(f.tripId)) continue;
     if (f.type === 'DRIVER_AUTO_PAUSED') {
       if (!pausedNow) continue;
       let missed = null;
