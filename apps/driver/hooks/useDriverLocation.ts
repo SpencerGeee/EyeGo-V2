@@ -312,8 +312,10 @@ function acquireHeartbeat() {
     // A paused watch is restarted, not trusted — see lastWatchFixAt.
     // A watch that never started (hung or failed) counts as quiet too, and a
     // one-shot fix backs the restart up in case the stream stays dead.
+    let restarting = false;
     if (watchRefs > 0 && Date.now() - lastWatchFixAt > WATCH_STALE_MS) {
       lastWatchFixAt = Date.now(); // one restart per window, not one per beat
+      restarting = true;
       sharedWatch?.remove();
       sharedWatch = null;
       void startSharedWatch();
@@ -323,7 +325,9 @@ function acquireHeartbeat() {
     }
     if (!lastReportedFix) return;
     try {
-      emitOnDuty({ ...lastReportedFix, src: `beat:${lastReportedFix.src ?? '?'}` });
+      // Not while the one-shot is in flight: the server keeps one frame per 2 s,
+      // so this stale re-send won the slot and the fresh fix behind it was dropped.
+      if (!restarting) emitOnDuty({ ...lastReportedFix, src: `beat:${lastReportedFix.src ?? '?'}` });
     } catch {
       // Socket down. The next beat retries; there is nothing to queue, because
       // a stale position delivered late is worse than none at all.
@@ -623,24 +627,9 @@ export function useDriverLocation({ enabled = true, isOnTrip = false }: Options 
       heading: reportedHeading,
       speed: pos.coords.speed,
     });
-    // This used to only update local state — the ONLY thing that ever
-    // reported a driver's position to the server was the background
-    // TaskManager task, which requires the "Always"/background location
-    // permission. A driver who granted just "While Using" (common — many
-    // decline "Always") never entered the `drivers:online` Redis geoset, so
-    // rider trip requests never found them: no dispatch, no "nearby rider
-    // requesting a trip" notification, ever, for that driver. Emitting here
-    // too means foreground reporting no longer depends on background
-    // permission at all — the backend's dispatch query already filters to
-    // status:'ACTIVE', isOnline:true downstream, so emitting whenever this
-    // (already app-open) foreground watch is running is safe.
-    /**
-     * The SHARED half — `lastReportedFix` and the socket emit — is done once
-     * per fix by the module, not once per consumer. Doing it here is what made
-     * a driver on a trip report their position twice for every fix, because two
-     * components each had their own watch and each ran this function.
-     */
-    reportFix(pos, reportedHeading, 'listener');
+    // No emit here: broadcastFix already reported this fix once. A second
+    // reportFix(..., 'listener') double-sent every fix and relabelled its src,
+    // so the server's [loc] log could never say which path fed it (run 47845647889).
   }, []);
 
   /**
