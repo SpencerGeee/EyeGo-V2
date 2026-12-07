@@ -60,7 +60,7 @@ export function useDriverSocket({ tripId, enabled = false }: Options) {
           heading: locationRef.current.heading ?? 0,
           speed: locationRef.current.speed ?? 0,
         });
-        if (last) driverSocketEvents.emitLocation(last);
+        if (last) driverSocketEvents.emitLocation({ ...last, src: 'reconnect' });
       }
     });
     const cleanDisconnect = driverSocketEvents.onDisconnect(() => {

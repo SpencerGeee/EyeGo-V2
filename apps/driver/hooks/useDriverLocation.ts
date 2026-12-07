@@ -19,8 +19,15 @@ function onDuty(): boolean {
   const s = useDriverStore.getState();
   return s.isLoggedIn && (s.isOnline || !!s.activeTripId);
 }
+/**
+ * Which JS runtime sent a frame. Every emit carries it plus `src` (watch, task,
+ * seed, oneshot, beat:<src>...) and the server logs both: run 47795756667 had
+ * real task fixes overwritten by a boot-point fix within 16 s and nothing on
+ * record could say which path sent it.
+ */
+const RT = Math.random().toString(36).slice(2, 6);
 function emitOnDuty(fix: Parameters<typeof driverSocketEvents.emitLocation>[0]): void {
-  if (onDuty()) driverSocketEvents.emitLocation(fix);
+  if (onDuty()) driverSocketEvents.emitLocation({ ...fix, rt: RT });
 }
 
 interface Coords {
@@ -77,7 +84,7 @@ if (!TaskManager.isTaskDefined(DRIVER_LOCATION_TASK)) {
     // Foreground: the task is the trip's pause-proof source, so feed the same
     // broadcaster the watch does — screens and the stale-watch clock see it too.
     if (fixListeners.size > 0) {
-      broadcastFix(latest);
+      broadcastFix(latest, 'task');
       return;
     }
     // Background execution: no React state/closures from the hook survive
@@ -95,6 +102,7 @@ if (!TaskManager.isTaskDefined(DRIVER_LOCATION_TASK)) {
       // a headless JS instance where no component state exists. See
       // `mockedProvider` for why the flag is reported at all.
       mocked: mockedProvider,
+      src: 'task-bg',
     };
     lastReportedFix = fix;
     // A headless relaunch can run before the store hydrates: ask storage too
@@ -105,7 +113,7 @@ if (!TaskManager.isTaskDefined(DRIVER_LOCATION_TASK)) {
     ]);
     if (!onDuty() && onlineKey !== 'true' && !tripKey) return;
     try {
-      driverSocketEvents.emitLocation(fix);
+      driverSocketEvents.emitLocation({ ...fix, rt: RT });
     } catch (e) {
       console.warn('[DriverLocation] Background emitLocation failed:', e);
     }
@@ -184,7 +192,7 @@ const HEARTBEAT_MS = 25_000;
 let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 let heartbeatRefs = 0;
 /** The most recent fix from any instance — what the heartbeat re-sends. */
-let lastReportedFix: { lat: number; lng: number; heading: number; speed: number; mocked?: boolean; fixAt?: number } | null = null;
+let lastReportedFix: { lat: number; lng: number; heading: number; speed: number; mocked?: boolean; fixAt?: number; src?: string } | null = null;
 
 /**
  * THE HTTP HALF OF THE HEARTBEAT.
@@ -288,7 +296,7 @@ async function beatPresenceOverHttp(): Promise<PresenceBeatResult> {
 export function beatPresenceNow(): Promise<PresenceBeatResult> {
   const beat = beatPresenceOverHttp();
   try {
-    if (lastReportedFix) emitOnDuty(lastReportedFix);
+    if (lastReportedFix) emitOnDuty({ ...lastReportedFix, src: `fg:${lastReportedFix.src ?? '?'}` });
   } catch {
     // Socket not up yet; the HTTP beat above already did the important half.
   }
@@ -310,12 +318,12 @@ function acquireHeartbeat() {
       sharedWatch = null;
       void startSharedWatch();
       Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
-        .then((pos) => { if (watchRefs > 0) broadcastFix(pos); })
+        .then((pos) => { if (watchRefs > 0) broadcastFix(pos, 'restart-oneshot'); })
         .catch(() => {});
     }
     if (!lastReportedFix) return;
     try {
-      emitOnDuty(lastReportedFix);
+      emitOnDuty({ ...lastReportedFix, src: `beat:${lastReportedFix.src ?? '?'}` });
     } catch {
       // Socket down. The next beat retries; there is nothing to queue, because
       // a stale position delivered late is worse than none at all.
@@ -400,7 +408,7 @@ function resolveHeadingShared(pos: Location.LocationObject): number {
 }
 
 /** Shared per-fix work, done exactly once however many consumers there are. */
-function reportFix(pos: Location.LocationObject, heading: number) {
+function reportFix(pos: Location.LocationObject, heading: number, src: string) {
   const fix = {
     lat: pos.coords.latitude,
     lng: pos.coords.longitude,
@@ -408,6 +416,7 @@ function reportFix(pos: Location.LocationObject, heading: number) {
     speed: pos.coords.speed ?? 0,
     mocked: mockedProvider,
     fixAt: pos.timestamp,
+    src,
   };
   // Held for the heartbeat and the socket's reconnect re-emit — see above.
   lastReportedFix = fix;
@@ -440,13 +449,13 @@ function isOlderThanReported(timestamp: number | undefined): boolean {
   return !!(timestamp && lastReportedFix?.fixAt && timestamp < lastReportedFix.fixAt);
 }
 
-function broadcastFix(pos: Location.LocationObject) {
+function broadcastFix(pos: Location.LocationObject, src = 'watch') {
   if (isOlderThanReported(pos.timestamp)) return;
   lastWatchFixAt = Date.now();
   // Resolved and reported ONCE, then handed to every consumer, so all of them
   // agree on the heading and the server hears about the fix a single time.
   const heading = resolveHeadingShared(pos);
-  reportFix(pos, heading);
+  reportFix(pos, heading, src);
   fixListeners.forEach((fn) => {
     try {
       fn(pos, heading);
@@ -631,7 +640,7 @@ export function useDriverLocation({ enabled = true, isOnTrip = false }: Options 
      * a driver on a trip report their position twice for every fix, because two
      * components each had their own watch and each ran this function.
      */
-    reportFix(pos, reportedHeading);
+    reportFix(pos, reportedHeading, 'listener');
   }, []);
 
   /**
@@ -759,7 +768,7 @@ export function useDriverLocation({ enabled = true, isOnTrip = false }: Options 
         const last = await Location.getLastKnownPositionAsync({ maxAge: MAX_LAST_KNOWN_AGE_MS });
         // Through the shared broadcaster, so the seed resolves its heading the
           // same way a watched fix does and reaches every consumer at once.
-          if (last && !cancelledRef.current) broadcastFix(last);
+          if (last && !cancelledRef.current) broadcastFix(last, 'seed');
       } catch { /* no cached position — that's fine */ }
 
       // ── 4. Start the continuous watch immediately ────────────────────
@@ -787,7 +796,7 @@ export function useDriverLocation({ enabled = true, isOnTrip = false }: Options 
       // Runs in parallel with the watch; overwrites the stale seed if the
       // watch is slow to fire its first update.
       Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
-        .then((pos) => { if (!cancelledRef.current) broadcastFix(pos); })
+        .then((pos) => { if (!cancelledRef.current) broadcastFix(pos, 'oneshot'); })
         .catch(() => { /* watch will provide a fix soon */ });
     })();
 

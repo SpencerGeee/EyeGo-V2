@@ -301,7 +301,7 @@ module.exports = function registerDriverSocket(io, driverNamespace) {
     } })();
 
     // ── Location update (fires every ~3s from app) ──────────
-    socket.on('driver:location_update', async ({ lat, lng, heading = 0, speed = 0, mocked = false, ageMs } = {}) => {
+    socket.on('driver:location_update', async ({ lat, lng, heading = 0, speed = 0, mocked = false, ageMs, src, rt } = {}) => {
       // Numbers on the globe, or the frame is dropped. `!lat || !lng` let a
       // string or lat 9999 through to the supply index and to every rider's
       // map on the trip (a degenerate camera fit crashes MapLibre).
@@ -374,6 +374,11 @@ module.exports = function registerDriverSocket(io, driverNamespace) {
       // fired 1.2 km from the rider (run 47116823743 #5). `ageMs` is measured on
       // the device, so device clock skew cancels out.
       const fixAgeMs = Number.isFinite(Number(ageMs)) ? Math.min(Math.max(0, Number(ageMs)), 3_600_000) : 0;
+      // Every received frame, tagged with the app path and JS runtime that sent
+      // it (run 47795756667: a boot-point fix kept overwriting live ones).
+      if (socket._activeTripId) {
+        logger.info(`[loc] ${driverId} ${lat},${lng} age=${Math.round(fixAgeMs / 1000)}s src=${String(src ?? '-').slice(0, 24)} rt=${String(rt ?? '-').slice(0, 8)}`);
+      }
       const locationPayload = JSON.stringify({ lat, lng, heading, speed, timestamp: Date.now(), fixAt: Date.now() - fixAgeMs });
       await redis.set(`driver:${driverId}:location`, locationPayload, 'EX', 3600).catch(() => {});
 

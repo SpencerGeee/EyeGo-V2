@@ -583,7 +583,7 @@ export const driverSocketEvents = {
    * not proof — a patched client can stop sending it — and the server records
    * rather than enforces on it.
    */
-  emitLocation: (data: { lat: number; lng: number; heading?: number; speed?: number; mocked?: boolean; fixAt?: number }) => {
+  emitLocation: (data: { lat: number; lng: number; heading?: number; speed?: number; mocked?: boolean; fixAt?: number; src?: string; rt?: string }) => {
     // Age, not time: measured on this device, so clock skew cancels out and the
     // server can tell a heartbeat re-send of an old fix from a live one.
     getDriverSocket().emit('driver:location_update', {
