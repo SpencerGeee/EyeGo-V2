@@ -126,7 +126,9 @@ async function etaMatrix(destination, origins) {
           `&annotations=duration&access_token=${MAPBOX_TOKEN}`;
 
         const res = await fetch(url, { signal: AbortSignal.timeout(3500) });
-        if (!res.ok) throw new Error(`matrix ${res.status}`);
+        // Mapbox's message names the bad input; without it a 422 is unfixable
+        // (run 48077077300: 64 bare "matrix 422" turned every quote into the guess).
+        if (!res.ok) throw new Error(`matrix ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)} n=${chunk.length + 1}`);
         const body = await res.json();
         const durations = body?.durations;
         if (!Array.isArray(durations)) throw new Error('matrix: no durations');

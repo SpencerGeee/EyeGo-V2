@@ -432,9 +432,10 @@ export default function ChatScreen() {
       unsubPrivate();
       unsubReadReceipt();
       unsubTyping();
-      // Only leave this chat room — do NOT call global disconnectSocket()
-      // as that would tear down the tracking socket used by other screens (R10)
-      if (id) socketEvents.leaveTripRoom(id);
+      // Never leave the trip room here: TripStatusListener owns that membership,
+      // and passenger:leave_trip_room drops the trip AND chat rooms, so closing
+      // the chat cut the rider off from every later message (no badge, no
+      // banner) and trip-room event (run 48077077300 #8).
       // Reset join guard on unmount so re-mount re-joins
       joinedRoomRef.current = false;
       // BUGFIX: Clean up auto-clear typing timer on unmount
