@@ -68,7 +68,10 @@ export const paymentsApi = {
     for (let i = 0; i < maxAttempts; i++) {
       try {
         const { data } = await paymentsApi.verify(reference);
-        const payload = data.data as any;
+        // The verify route wraps every result as `{ booking }`, so the top-up's
+        // `{ type, status }` sits one level down: reading `data.data` never
+        // matched and the Top up button spun for 20 polls (run 48041360857 #15).
+        const payload = (data.data as any)?.booking ?? (data.data as any);
         if (payload?.type === 'WALLET_TOPUP' && payload?.status === 'SUCCESS') {
           return { status: 'SUCCESS' };
         }

@@ -112,8 +112,9 @@ export default function TripsScreen() {
           <Text variant="caption" color={colors.onSurfaceVariant}>Report passenger</Text>
         </Pressable>
       )}
-      {/* Quick-cancel — any trip that hasn't already ended. */}
-      {segment !== 'history' && !ENDED_STATUSES.includes(item.status) && (
+      {/* Quick-cancel — not once it has ended, nor with the passenger aboard
+          (run 48041360857 #8); the trip screen keeps its confirmed cancel. */}
+      {segment !== 'history' && !ENDED_STATUSES.includes(item.status) && item.status !== 'IN_PROGRESS' && (
         <Pressable
           style={styles.reportBtn}
           onPress={() => confirmCancel(item.id)}

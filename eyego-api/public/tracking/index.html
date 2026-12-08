@@ -1419,6 +1419,7 @@ function riderPuck(color = '#3B82F6') {
   // ── Render ──────────────────────────────────────────────────
   function render(d) {
     $('skeleton').hidden = true;
+    $('end-view').hidden = true; // a transient error may have drawn it
 
     if (d.ended || ENDED[d.status]) return renderEnded(d);
 
@@ -1522,6 +1523,15 @@ function riderPuck(color = '#3B82F6') {
     setText('end-body', msg);
   }
 
+  // Transient (timeout, 5xx): say so but keep polling. showError ends the page,
+  // and a first poll slower than 12 s left a live ride on "ENDED" for good
+  // (agent run 48041360857 #2).
+  function retryLater(msg) {
+    showError(msg);
+    setText('live-text', 'Reconnecting');
+    startPolling();
+  }
+
   let routeKey = '';
   function updateMap(d) {
     if (!map || !mapReady) return; // the 'load' handler replays the latest
@@ -1575,7 +1585,7 @@ function riderPuck(color = '#3B82F6') {
         .finally(() => { if (t) clearTimeout(t); });
       if (!res.ok) {
         if (res.status === 404) return showError('This ride could not be found, or the link has expired.');
-        if (!data) showError('We could not load this ride. Please try again in a moment.');
+        if (!data) retryLater('We could not load this ride. Please try again in a moment.');
         return;
       }
       const json = await res.json();
@@ -1585,7 +1595,7 @@ function riderPuck(color = '#3B82F6') {
       setText('live-text', 'Live');
       render(data);
     } catch (_) {
-      if (!data) showError('We could not load this ride. Check your connection and try again.');
+      if (!data) retryLater('We could not load this ride. Check your connection and try again.');
       else { $('live').classList.add('off'); setText('live-text', 'Reconnecting'); }
     }
   }

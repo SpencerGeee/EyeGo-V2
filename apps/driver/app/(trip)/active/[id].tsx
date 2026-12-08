@@ -1013,19 +1013,17 @@ export default function ActiveTripScreen() {
         });
 
       if (!hasDest) return goPickup();
+      // Passenger aboard: the pickup legs mean nothing now, only "from here to the
+      // drop-off" (run 48041360857 #7 got 'To pickup' / 'Pickup → Destination').
+      if (carrying) return void openExternalNavigation(tripDestinationPlace(), { forceChooser, origin: null });
       if (!pickupCoord) return goFullLeg();
 
       const pickupLabel = 'To pickup';
       const legLabel = 'Pickup → Destination';
-      const buttons = carrying
-        ? [
-            { text: legLabel, onPress: goFullLeg },
-            { text: pickupLabel, onPress: goPickup },
-          ]
-        : [
-            { text: pickupLabel, onPress: goPickup },
-            { text: legLabel, onPress: goFullLeg },
-          ];
+      const buttons = [
+        { text: pickupLabel, onPress: goPickup },
+        { text: legLabel, onPress: goFullLeg },
+      ];
 
       Alert.alert(
         'Open in maps',
@@ -1986,7 +1984,9 @@ export default function ActiveTripScreen() {
             <Text variant="titleSmall" style={{ color: colors.onSurface }}>
               Seat {pinPrompt?.seatNumber} · {pinPrompt?.name ?? 'passenger'}
             </Text>
-            <Text variant="bodySmall" color={colors.onSurfaceVariant} style={{ textAlign: 'center' }}>
+            {/* Full width: content-sized inside the centred sheet, Fabric measured
+                the nested string short and cut "Collect GH₵62.3…" (run 48041360857 #6). */}
+            <Text variant="bodySmall" color={colors.onSurfaceVariant} style={{ textAlign: 'center', alignSelf: 'stretch' }}>
               {boardingRun && boardingRun.queue.length > 1
                 ? `Passenger ${boardingRun.index + 1} of ${boardingRun.queue.length}. Ask them to read out the 4-digit code on their screen.`
                 : 'Ask them to read out the 4-digit code on their screen.'}

@@ -95,7 +95,10 @@ export function configureApiClient(opts: {
  * state costs nothing per request.
  */
 let authReady: Promise<void> | null = null;
+/** The real load, without the 5 s ceiling: see the refresh path. */
+let authLoaded: Promise<void> = Promise.resolve();
 export function setAuthReadyGate(promise: Promise<void>): void {
+  authLoaded = promise.catch(() => undefined);
   // Never let a rejected/hung bootstrap wedge the whole client: a 5 s ceiling
   // means the worst case is the old behaviour, not a permanently mute app.
   authReady = Promise.race([
@@ -216,7 +219,14 @@ apiClient.interceptors.response.use(
       // If a refresh is already in-flight, piggyback on it instead of starting another.
       if (!refreshPromise) {
         refreshPromise = (async (): Promise<string> => {
-          const storedRefresh = getRefreshToken();
+          let storedRefresh = getRefreshToken();
+          // The 5 s gate can lapse before SecureStore answers on a slow phone; the
+          // token-less request 401s, and "not read yet" was taken for "no session"
+          // (run 48041360857: both apps signed out on relaunch, no refresh sent).
+          if (!storedRefresh) {
+            await Promise.race([authLoaded, new Promise((r) => setTimeout(r, 30000))]);
+            storedRefresh = getRefreshToken();
+          }
           if (!storedRefresh) throw new AuthRefreshRejected('No refresh token available');
 
           // Retry the refresh itself through transient failures. Access tokens
