@@ -15,7 +15,7 @@
     "driver:ios": "yarn workspace @eyego/driver ios",
     "admin": "yarn workspace @eyego/admin dev",
     "admin:build": "yarn workspace @eyego/admin build",
-    "postinstall": "patch-package",
+    "postinstall": "patch-package && node scripts/patch-expo-location.js",
     "build:packages": "yarn workspaces run build",
     "doctor": "npx react-doctor@latest",
     "test:maps": "node --experimental-strip-types --test \"packages/maps/src/__tests__/*.test.ts\"",

@@ -242,3 +242,15 @@ test('the rider booking path has no seat picking (client 2026-10-29, D1)', () =>
   const pay = readFileSync(join(ROOT, 'apps/rider/app/ride/[id]/payment.tsx'), 'utf8');
   assert.ok(/seats:\s*seatsWanted/.test(pay), 'payment.tsx no longer sends the seat count to POST /bookings');
 });
+
+test('installed expo-location keeps a watch alive through kCLErrorLocationUnknown', () => {
+  // Unpatched, the first transient error (every simulated GPS step, every tunnel)
+  // ends the driver's watch for good. scripts/patch-expo-location.js runs on install.
+  for (const app of ['driver', 'rider']) {
+    const file = join(ROOT, 'apps', app, 'node_modules/expo-location/ios/Providers/LocationsStreamer.swift');
+    let src;
+    try { src = readFileSync(file, 'utf8'); } catch { continue; } // not installed here
+    assert.ok(src.includes('eyego-patch: locationUnknown is transient'),
+      `${app}: expo-location unpatched; run node scripts/patch-expo-location.js (postinstall)`);
+  }
+});

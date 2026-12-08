@@ -316,8 +316,7 @@ function acquireHeartbeat() {
     if (watchRefs > 0 && Date.now() - lastWatchFixAt > WATCH_STALE_MS) {
       lastWatchFixAt = Date.now(); // one restart per window, not one per beat
       restarting = true;
-      sharedWatch?.remove();
-      sharedWatch = null;
+      stopSharedWatch();
       void startSharedWatch();
       Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
         .then((pos) => { if (watchRefs > 0) broadcastFix(pos, 'restart-oneshot'); })
@@ -469,27 +468,50 @@ function broadcastFix(pos: Location.LocationObject, src = 'watch') {
   });
 }
 
+/**
+ * Bumped by every start and stop, so only the newest watch counts.
+ *
+ * The error handler used to run `sharedWatch?.remove()` while the start was
+ * still awaiting, when `sharedWatch` was null. The dead subscription was then
+ * assigned anyway, and `if (sharedWatch) return` blocked every reopen until the
+ * heartbeat's stale check 60-85 s later. That is the "one watch frame per ~75 s"
+ * in run 48077077300. Two overlapping starts (heartbeat restart + error reopen)
+ * also leaked the loser.
+ */
+let watchGen = 0;
+
+function stopSharedWatch() {
+  watchGen++;
+  sharedWatch?.remove();
+  sharedWatch = null;
+}
+
 async function startSharedWatch() {
   if (sharedWatch) return;
+  const gen = ++watchGen;
   const accuracy = watchWantsNavAccuracy
     ? Location.Accuracy.BestForNavigation
     : Location.Accuracy.Balanced;
   try {
-    sharedWatch = await Location.watchPositionAsync(
+    const sub = await Location.watchPositionAsync(
       { accuracy, timeInterval: 3000, distanceInterval: 10 },
       broadcastFix,
-      // expo-location ends the native stream on ANY CoreLocation error (even
-      // the transient kCLErrorLocationUnknown), leaving a dead watch. Reopen it.
+      // expo-location ends the native stream on a CoreLocation error (the
+      // transient kCLErrorLocationUnknown is ignored by scripts/patch-expo-location.js).
+      // Reopen, unless a newer start or stop already replaced this watch.
       () => {
-        sharedWatch?.remove();
-        sharedWatch = null;
+        if (gen !== watchGen) return;
+        stopSharedWatch();
         setTimeout(() => { if (watchRefs > 0) void startSharedWatch(); }, 2000);
       },
     );
+    // Errored or superseded while starting: drop it, the newer start owns the slot.
+    if (gen !== watchGen) { sub.remove(); return; }
+    sharedWatch = sub;
   } catch (err) {
     console.warn('[DriverLocation] watchPositionAsync failed — retrying in 5s', err);
     setTimeout(() => {
-      if (watchRefs > 0) void startSharedWatch();
+      if (watchRefs > 0 && gen === watchGen) void startSharedWatch();
     }, 5000);
   }
 }
@@ -500,8 +522,7 @@ async function acquireWatch(wantsNavAccuracy: boolean) {
   // everyone; the alternative is two subscriptions again, which is the bug.
   if (wantsNavAccuracy && !watchWantsNavAccuracy) {
     watchWantsNavAccuracy = true;
-    sharedWatch?.remove();
-    sharedWatch = null;
+    stopSharedWatch();
   }
   await startSharedWatch();
 }
@@ -547,8 +568,7 @@ function releaseCompass() {
 function releaseWatch() {
   watchRefs = Math.max(0, watchRefs - 1);
   if (watchRefs === 0) {
-    sharedWatch?.remove();
-    sharedWatch = null;
+    stopSharedWatch();
     watchWantsNavAccuracy = false;
   }
 }

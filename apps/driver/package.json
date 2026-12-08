@@ -7,7 +7,8 @@
     "start": "expo start",
     "start:clear": "expo start --clear",
     "android": "expo run:android",
-    "ios": "expo run:ios"
+    "ios": "expo run:ios",
+    "postinstall": "node ../../scripts/patch-expo-location.js"
   },
   "dependencies": {
     "@callstack/liquid-glass": "^0.8.0",
