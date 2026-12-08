@@ -45,6 +45,10 @@ import { notify } from '@eyego/ui';
 async function shareLink(message: string, url: string) {
   await Clipboard.setStringAsync(url).catch(() => {});
   notify('Tracking link copied', 'Paste it anywhere, or pick an app to send it.', { tone: 'success' });
+  // The sheet's dimming layer covers the app's toast the instant it presents, and
+  // on a slow device the sheet draws blank for a while: the rider saw an empty,
+  // invisible popup and never the "copied" toast (run 47968181986 #5).
+  await new Promise((r) => setTimeout(r, 1500));
   await Share.share({ message, title: 'Track my EyeGo Ride' });
 }
 

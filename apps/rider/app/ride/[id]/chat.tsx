@@ -303,7 +303,9 @@ export default function ChatScreen() {
       if (data.tripId !== id) return;
       setMessages((prev) =>
         prev.map((m) =>
-          data.messageIds.includes(m.id) && !m.isMine
+          // ids are exact: a receipt for MY messages (the driver read them) must tick
+          // them too — the old `!isMine` filter meant it never did (run 47968181986 #10).
+          data.messageIds.includes(m.id)
             ? { ...m, readAt: new Date().toISOString() }
             : m,
         ),

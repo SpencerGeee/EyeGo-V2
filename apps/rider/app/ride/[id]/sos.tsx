@@ -476,7 +476,8 @@ export default function SOSScreen() {
           overlay hid Share Trip / RideCheck / Trusted contacts under it (run
           47417526545 #5). In flow, the list ends at the bar's top edge and
           scrolls, with nothing to measure. */}
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      {/* flex: 1 spelled out: the default shrink did not happen on device, the bar still drew over the list (run 47968181986 #4). */}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* Reassurance card */}
         <MotiView
           from={{ opacity: 0, translateY: 12 }}

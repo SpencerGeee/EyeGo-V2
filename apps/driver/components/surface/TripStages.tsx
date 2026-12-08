@@ -2,7 +2,6 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { driverApi } from '@eyego/api';
 import { View, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { fonts, fontSizes, spacing, radii } from '@eyego/config';
 import { formatGhs, clockTime } from '@eyego/utils';
@@ -93,7 +92,6 @@ export function TripStages({
 }: TripStagesProps) {
   const colors = useColors();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const insets = useSafeAreaInsets();
 
   /**
    * Every hook runs before any early return — the exact rule the manage
@@ -382,7 +380,9 @@ export function TripStages({
         // sheet's bottom; a footer of its height keeps every detent above it.
         // The footer already adds its 10 pt top pad and the home-indicator
         // inset, so the spacer is only what is left of the bar's height.
-        footer={bottomInset > 0 ? <View style={{ height: Math.max(0, bottomInset - 10 - Math.max(insets.bottom, 12)) }} /> : undefined}
+        // The whole bar height plus a margin: subtracting the safe area left
+        // "Manage trip" / "Scan to pay" under the slider (run 47968181986 #6).
+        footer={bottomInset > 0 ? <View style={{ height: bottomInset + 24 }} /> : undefined}
       >
         {children ? <View style={styles.body}>{children}</View> : undefined}
       </SheetSections>

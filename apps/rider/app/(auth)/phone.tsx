@@ -23,6 +23,7 @@ export default function PhoneScreen() {
   const [error, setError] = useState<string | null>(null);
   const [state, setState] = useState<LoadingState>('idle');
   const inputRef = useRef<TextInput>(null);
+  const scrollRef = useRef<ScrollView>(null);
   const isValid = phone.length === 9;
 
   const focus = useSharedValue(0);
@@ -59,8 +60,10 @@ export default function PhoneScreen() {
     },
   });
 
+  // On a 667 pt SE the sheet cannot rise far enough and the keyboard bar half-covered
+  // Continue (run 47968181986 #9): inset for the whole keyboard frame, button up on focus.
   return (
-    <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    <ScrollView ref={scrollRef} automaticallyAdjustKeyboardInsets contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <View style={styles.grabber} />
       <BlurWordText text="Welcome to EyeGo" textKey="phone-title" style={[styles.title, { color: AUTH_SHEET.text }]} containerStyle={styles.left} />
       <Animated.View entering={FadeIn.duration(300).delay(180)}>
@@ -85,7 +88,7 @@ export default function PhoneScreen() {
                 setPhone(ghanaLocalDigits(t));
                 if (error) setError(null);
               }}
-              onFocus={() => { focus.value = withTiming(1, { duration: 150 }); }}
+              onFocus={() => { focus.value = withTiming(1, { duration: 150 }); setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 350); }}
               onBlur={() => { focus.value = withTiming(0, { duration: 150 }); }}
               keyboardType="number-pad"
               placeholder="24 123 4567"
