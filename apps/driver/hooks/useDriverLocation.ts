@@ -678,6 +678,11 @@ export function useDriverLocation({ enabled = true, isOnTrip = false }: Options 
     if (listeningRef.current) return;
     listeningRef.current = true;
     fixListeners.add(applyPosition);
+    // A consumer joining late starts from the device's current fix: the seed is
+    // broadcast before this listener exists, and a parked phone sends no next
+    // fix, so the trip map had no position and drew no route (run 48193116017 #2).
+    const f = lastReportedFix;
+    if (f) setLocation((prev) => prev ?? { latitude: f.lat, longitude: f.lng, heading: f.heading, speed: f.speed });
     await acquireWatch(isOnTrip);
   }, [applyPosition, isOnTrip]);
 
