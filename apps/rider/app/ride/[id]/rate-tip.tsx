@@ -124,6 +124,10 @@ export default function RateTipScreen() {
   });
 
   const [rating, setRating] = useState(0);
+  // A star tap scrolls the tip chips into view: on an iPhone SE they sit under
+  // the Submit footer even with the tip card first (run 48291937224 #6).
+  const scrollRef = useRef<React.ElementRef<typeof KeyboardAwareScrollView>>(null);
+  const tipY = useRef(0);
   const [hoveredRating, setHoveredRating] = useState(0);
 
   /**
@@ -349,6 +353,7 @@ export default function RateTipScreen() {
           with the device's safe-area inset.
         */}
         <KeyboardAwareScrollView
+          ref={scrollRef}
           contentContainerStyle={[styles.scroll, { paddingBottom: footerHeight + spacing.xl }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -409,7 +414,11 @@ export default function RateTipScreen() {
                   isActive={displayRating >= star}
                   // Locked once a rating exists — see `alreadyRated`. The stars
                   // are showing the rider what they said, not asking again.
-                  onPress={() => { if (!alreadyRated) setRating(star); }}
+                  onPress={() => {
+                    if (alreadyRated) return;
+                    setRating(star);
+                    scrollRef.current?.scrollTo({ y: tipY.current - spacing.base, animated: true });
+                  }}
                   onHover={() => { if (!alreadyRated) setHoveredRating(star); }}
                   onHoverOut={() => setHoveredRating(0)}
                   colors={colors}
@@ -436,6 +445,7 @@ export default function RateTipScreen() {
             from={{ opacity: 0, translateY: 8 }}
             animate={{ opacity: 1, translateY: 0 }}
             transition={{ type: 'spring', ...springs.standard, delay: 150 }}
+            onLayout={(e) => { tipY.current = e.nativeEvent.layout.y; }}
             style={[styles.card, styles.tipCard]}
           >
             <View style={styles.tipHeader}>

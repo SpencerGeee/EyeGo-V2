@@ -89,7 +89,11 @@ export default function TripCompleteScreen() {
     // A 404 is an answer — the detail endpoint is scoped to the trip's own
     // driver, so it means "not yours". Retrying it only holds the screen open.
     retry: (n, err: any) => err?.response?.status !== 404 && n < 2,
+    // The rider tips after rating, usually while this screen is still open, and
+    // nothing pushes it here: re-read until a tip shows (run 48291937224 #7).
+    refetchInterval: (q: any) => (Number(q.state.data?.data?.data?.trip?.tipPesewas) > 0 ? false : 30_000),
   });
+  const tipPesewas = Number((fetchedTrip as any)?.tipPesewas) || 0;
 
   const { data: trips } = useQuery({
     queryKey: ['driver', 'trips', 'all'],
@@ -453,6 +457,14 @@ export default function TripCompleteScreen() {
                 {formatGhs(farePerSeatPesewas)}/seat
               </Text>
             </View>
+            {tipPesewas > 0 && (
+              <View style={styles.metaItem}>
+                <Ionicons name="heart" size={16} color={colors.primary} />
+                <Text variant="caption" color={colors.primary}>
+                  + {formatGhs(tipPesewas)} tip
+                </Text>
+              </View>
+            )}
           </View>
         </GradientGlowBorder>
         </Entrance>

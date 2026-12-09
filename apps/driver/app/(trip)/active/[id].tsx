@@ -870,7 +870,10 @@ export default function ActiveTripScreen() {
        * because from the driver's point of view the step IS done. The list entry
        * stays for the record.
        */
-      if (status === 409) {
+      // TOO_FAR_FROM_PICKUP is a refusal, not a stale step: it falls through to
+      // the server's own "about 1.2 km from the pickup" message below. It used to
+      // flash "Already up to date" and log a false "already updated" (run 48291937224 #2).
+      if (status === 409 && body?.code !== 'TOO_FAR_FROM_PICKUP') {
         flashConfirmed('Already up to date');
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         addNotification({

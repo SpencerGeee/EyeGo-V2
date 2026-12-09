@@ -120,9 +120,15 @@ async function etaMatrix(destination, origins) {
         ].join(';');
         const sources = chunk.map((_, idx) => idx).join(';');
         const destIdx = chunk.length;
+        // Mapbox refuses a 1x1 matrix (422 "minimum number of matrix elements
+        // is 2"), so one driver asks for [self, pickup] and reads column 1. Every
+        // single-pair ETA (etaSeconds) took the free-flow guess (run 48291937224 #3).
+        const solo = chunk.length === 1;
+        const destinations = solo ? `0;${destIdx}` : `${destIdx}`;
+        const col = solo ? 1 : 0;
         const url =
           `${MATRIX_URL}/${coords}` +
-          `?sources=${sources}&destinations=${destIdx}` +
+          `?sources=${sources}&destinations=${destinations}` +
           `&annotations=duration&access_token=${MAPBOX_TOKEN}`;
 
         const res = await fetch(url, { signal: AbortSignal.timeout(3500) });
@@ -135,7 +141,7 @@ async function etaMatrix(destination, origins) {
 
         const pipeline = redis.pipeline();
         chunk.forEach((o, idx) => {
-          const seconds = durations[idx]?.[0];
+          const seconds = durations[idx]?.[col];
           if (Number.isFinite(seconds)) {
             out.set(o.driverId, { seconds: Math.round(seconds), degraded: false });
             pipeline.set(cacheKey(o, destination), Math.round(seconds), 'EX', CACHE_TTL_SECONDS);
