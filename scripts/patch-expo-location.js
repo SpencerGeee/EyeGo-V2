@@ -10,7 +10,9 @@
  * Not a patch-package patch: expo-location is installed per app
  * (apps/<app>/node_modules), which patch-package cannot target. Idempotent; fails
  * the install if the anchor moved (expo-location upgraded: re-check the bug).
- * Run from the root postinstall. Check: `yarn test:invariants`.
+ * Root postinstall ONLY: it patches every app; per-app postinstalls ran in
+ * parallel under npm ci and read each other's half-written file (run 48164619971).
+ * Check: `yarn test:invariants`.
  */
 const fs = require('fs');
 const path = require('path');
