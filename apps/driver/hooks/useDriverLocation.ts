@@ -120,6 +120,13 @@ if (!TaskManager.isTaskDefined(DRIVER_LOCATION_TASK)) {
   });
 }
 
+// No distance filter. On iOS that is -1 (kCLDistanceFilterNone), NOT 0: CoreLocation
+// treats 0 as a real filter, and every simulated fix carries deltaDistance 0, so a
+// 0 m filter still delivered one fix per watch start and then nothing (run
+// 48291937224: distanceFilter 0.0 in the log, one delegate call per subscription;
+// the probe app, filter -1, got every point). Android rejects a negative distance.
+const NO_DISTANCE_FILTER = Platform.OS === 'ios' ? -1 : 0;
+
 async function startBackgroundLocationTracking(isOnTrip: boolean) {
   try {
     const alreadyStarted = await Location.hasStartedLocationUpdatesAsync(DRIVER_LOCATION_TASK);
@@ -127,8 +134,7 @@ async function startBackgroundLocationTracking(isOnTrip: boolean) {
     await Location.startLocationUpdatesAsync(DRIVER_LOCATION_TASK, {
       accuracy: isOnTrip ? Location.Accuracy.BestForNavigation : Location.Accuracy.Balanced,
       timeInterval: 5000,
-      // No distance filter: see the watch in startSharedWatch.
-      distanceInterval: 0,
+      distanceInterval: NO_DISTANCE_FILTER,
       activityType: Location.ActivityType.AutomotiveNavigation,
       showsBackgroundLocationIndicator: true,
       foregroundService: {
@@ -495,14 +501,11 @@ async function startSharedWatch() {
     : Location.Accuracy.Balanced;
   try {
     const sub = await Location.watchPositionAsync(
-      // distanceInterval 0, never a filter. CoreLocation applies the filter
-      // itself, and a fix it judges "not moved" never reaches the delegate. Every
-      // simulated fix carries deltaDistance 0, so a 10 m filter delivered the
-      // start fix and then nothing through 246 driven points: the bus froze on
-      // the rider's map for the whole trip (run 48193116017, one delegate call
-      // per watch restart; the probe app, filter none, got every point). The
-      // server keeps one frame per 2 s, so 1 Hz costs nothing it would use.
-      { accuracy, timeInterval: 3000, distanceInterval: 0 },
+      // Never a distance filter (NO_DISTANCE_FILTER). CoreLocation applies it
+      // itself, and a fix it judges "not moved" never reaches the delegate: the bus
+      // froze on the rider's map for whole trips (runs 48193116017, 48291937224).
+      // The server keeps one frame per 2 s, so 1 Hz costs nothing it would use.
+      { accuracy, timeInterval: 3000, distanceInterval: NO_DISTANCE_FILTER },
       broadcastFix,
       // expo-location ends the native stream on a CoreLocation error (the
       // transient kCLErrorLocationUnknown is ignored by scripts/patch-expo-location.js).
