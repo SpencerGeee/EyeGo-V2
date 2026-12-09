@@ -49,7 +49,7 @@ export default function PaymentMethodsScreen() {
           onPress={() => goDeeper('/profile/wallet')}
         />
         <ListRow icon="phone-portrait-outline" title="Mobile money" subtitle="MTN, Telecel or AirtelTigo — approve on your phone at checkout" subtitleLines={2} />
-        <ListRow icon="cash-outline" title="Cash" subtitle="Pay your driver at the end of the trip" />
+        <ListRow icon="cash-outline" title="Cash" subtitle="Pay your driver when you board" />
       </ListSection>
 
       {cardsQ.isPending ? (
