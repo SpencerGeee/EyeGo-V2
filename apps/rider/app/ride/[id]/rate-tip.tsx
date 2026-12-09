@@ -429,47 +429,9 @@ export default function RateTipScreen() {
             )}
           </MotiView>
 
-          {/* Compliments — only show after rating */}
-          {rating > 0 && (
-            <MotiView
-              from={{ opacity: 0, translateY: 8 }}
-              animate={{ opacity: 1, translateY: 0 }}
-              transition={{ type: 'spring', ...springs.standard, delay: 50 }}
-              style={styles.card}
-            >
-              <Text style={styles.cardTitle}>What went well?</Text>
-              <View style={styles.chipsWrap}>
-                {COMPLIMENTS.map((c, i) => {
-                  const active = selectedCompliments.includes(c.label);
-                  return (
-                    <MotiView
-                      key={c.label}
-                      from={{ opacity: 0, scale: 0.88 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ type: 'spring', ...springs.standard, delay: i * 35 }}
-                    >
-                      <Pressable
-                        onPress={() => toggleCompliment(c.label)}
-                        style={[styles.chip, active && styles.chipActive]}
-                        accessibilityRole="button" accessibilityLabel={`${c.label}${active ? ' (selected)' : ''}`}
-                      >
-                        <Ionicons
-                          name={c.icon as keyof typeof Ionicons.glyphMap}
-                          size={13}
-                          color={active ? colors.onPrimary : colors.onSurfaceVariant}
-                        />
-                        <Text style={[styles.chipLabel, active && styles.chipLabelActive]}>
-                          {c.label}
-                        </Text>
-                      </Pressable>
-                    </MotiView>
-                  );
-                })}
-              </View>
-            </MotiView>
-          )}
-
-          {/* Tip section */}
+          {/* Tip section: above the compliments, so on an iPhone SE the chips are on screen
+              after a star tap instead of peeking under the Submit footer, where a
+              tap on them submitted without the tip (run 48193116017 #10). */}
           <MotiView
             from={{ opacity: 0, translateY: 8 }}
             animate={{ opacity: 1, translateY: 0 }}
@@ -536,6 +498,46 @@ export default function RateTipScreen() {
               </MotiView>
             )}
           </MotiView>
+
+          {/* Compliments — only show after rating */}
+          {rating > 0 && (
+            <MotiView
+              from={{ opacity: 0, translateY: 8 }}
+              animate={{ opacity: 1, translateY: 0 }}
+              transition={{ type: 'spring', ...springs.standard, delay: 50 }}
+              style={styles.card}
+            >
+              <Text style={styles.cardTitle}>What went well?</Text>
+              <View style={styles.chipsWrap}>
+                {COMPLIMENTS.map((c, i) => {
+                  const active = selectedCompliments.includes(c.label);
+                  return (
+                    <MotiView
+                      key={c.label}
+                      from={{ opacity: 0, scale: 0.88 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ type: 'spring', ...springs.standard, delay: i * 35 }}
+                    >
+                      <Pressable
+                        onPress={() => toggleCompliment(c.label)}
+                        style={[styles.chip, active && styles.chipActive]}
+                        accessibilityRole="button" accessibilityLabel={`${c.label}${active ? ' (selected)' : ''}`}
+                      >
+                        <Ionicons
+                          name={c.icon as keyof typeof Ionicons.glyphMap}
+                          size={13}
+                          color={active ? colors.onPrimary : colors.onSurfaceVariant}
+                        />
+                        <Text style={[styles.chipLabel, active && styles.chipLabelActive]}>
+                          {c.label}
+                        </Text>
+                      </Pressable>
+                    </MotiView>
+                  );
+                })}
+              </View>
+            </MotiView>
+          )}
 
           {/* Comment */}
           <MotiView

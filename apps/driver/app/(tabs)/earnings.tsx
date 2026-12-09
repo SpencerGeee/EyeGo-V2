@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { formatGhs, pesewasFromCedis, describeError, dayMonth, clockTime } from '@eyego/utils';
 import { View, StyleSheet, Pressable, TextInput, Keyboard, Alert, RefreshControl } from 'react-native';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
@@ -301,6 +302,11 @@ export default function EarningsScreen() {
     refetchTx();
     refetchPerf();
   };
+  // Tabs never unmount, so staleTime alone never refetched: the default Week
+  // view kept its app-start zeros after two trips while Today, first fetched
+  // later, was right (run 48193116017 #12). Refresh on every visit.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useFocusEffect(useCallback(() => { onRefresh(); }, []));
 
   if (gate.state !== 'unlocked') {
     // The money is behind the face — see BiometricGate in @eyego/ui.
