@@ -127,7 +127,8 @@ async function startBackgroundLocationTracking(isOnTrip: boolean) {
     await Location.startLocationUpdatesAsync(DRIVER_LOCATION_TASK, {
       accuracy: isOnTrip ? Location.Accuracy.BestForNavigation : Location.Accuracy.Balanced,
       timeInterval: 5000,
-      distanceInterval: 15,
+      // No distance filter: see the watch in startSharedWatch.
+      distanceInterval: 0,
       activityType: Location.ActivityType.AutomotiveNavigation,
       showsBackgroundLocationIndicator: true,
       foregroundService: {
@@ -175,8 +176,8 @@ function releaseBackgroundTracking() {
 // THE BUG THIS EXISTS FOR: a parked driver disappears from dispatch.
 //
 // The server's supply index keeps a presence key with a 90-second TTL, and the
-// only thing that refreshes it is a location ping. But the watch below is
-// configured `distanceInterval: 10` — it fires when the vehicle MOVES. A driver
+// only thing that refreshes it is a location ping. But iOS pauses the watch
+// below when the vehicle stops — it fires when the vehicle MOVES. A driver
 // waiting at a rank, at the airport, or outside a mall produces no fixes at
 // all, so after ninety motionless seconds they age out of the pool and stop
 // being offered rides. That is the exact population most available to take one.
@@ -494,7 +495,14 @@ async function startSharedWatch() {
     : Location.Accuracy.Balanced;
   try {
     const sub = await Location.watchPositionAsync(
-      { accuracy, timeInterval: 3000, distanceInterval: 10 },
+      // distanceInterval 0, never a filter. CoreLocation applies the filter
+      // itself, and a fix it judges "not moved" never reaches the delegate. Every
+      // simulated fix carries deltaDistance 0, so a 10 m filter delivered the
+      // start fix and then nothing through 246 driven points: the bus froze on
+      // the rider's map for the whole trip (run 48193116017, one delegate call
+      // per watch restart; the probe app, filter none, got every point). The
+      // server keeps one frame per 2 s, so 1 Hz costs nothing it would use.
+      { accuracy, timeInterval: 3000, distanceInterval: 0 },
       broadcastFix,
       // expo-location ends the native stream on a CoreLocation error (the
       // transient kCLErrorLocationUnknown is ignored by scripts/patch-expo-location.js).
