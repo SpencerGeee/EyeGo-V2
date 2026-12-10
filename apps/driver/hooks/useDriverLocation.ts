@@ -5,6 +5,7 @@ import * as TaskManager from 'expo-task-manager';
 import { driverSocketEvents, driverApi } from '@eyego/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useDriverStore } from '../stores/driver.store';
+import { haversineKm } from '../utils/haversine';
 
 /**
  * A POSITION IS ONLY SENT BY A DRIVER WHO IS ON DUTY.
@@ -527,8 +528,35 @@ async function startSharedWatch() {
   }
 }
 
+/**
+ * THE WATCH CAN GO QUIET WHILE THE DEVICE MOVES, SO POLL THE CACHED FIX TOO.
+ *
+ * Run 48341685883 had distanceFilter -1 (confirmed in locationd's log) and the
+ * bus still froze for the whole trip: each watch subscription delivered ONE fix
+ * (the simulator's boot point, fresh timestamp) and nothing after, while
+ * getLastKnownPositionAsync returned the live position every time it was read.
+ * Reading CLLocationManager.location is cheap (no extra GPS wake-up). Broadcast
+ * it when it has moved, so a stuck stream can't freeze the marker. A streaming
+ * watch keeps lastReportedFix current, and then this sends nothing.
+ */
+const POLL_MS = 3000;
+const POLL_MOVED_KM = 0.005;
+let pollTimer: ReturnType<typeof setInterval> | null = null;
+
+function pollCachedFix() {
+  Location.getLastKnownPositionAsync({ maxAge: 10_000 })
+    .then((pos) => {
+      if (!pos || watchRefs === 0) return;
+      const last = lastReportedFix;
+      if (last && haversineKm(last.lat, last.lng, pos.coords.latitude, pos.coords.longitude) < POLL_MOVED_KM) return;
+      broadcastFix(pos, 'poll');
+    })
+    .catch(() => {});
+}
+
 async function acquireWatch(wantsNavAccuracy: boolean) {
   watchRefs++;
+  if (!pollTimer) pollTimer = setInterval(pollCachedFix, POLL_MS);
   // A consumer that needs navigation accuracy upgrades the shared watch for
   // everyone; the alternative is two subscriptions again, which is the bug.
   if (wantsNavAccuracy && !watchWantsNavAccuracy) {
@@ -580,6 +608,8 @@ function releaseWatch() {
   watchRefs = Math.max(0, watchRefs - 1);
   if (watchRefs === 0) {
     stopSharedWatch();
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = null;
     watchWantsNavAccuracy = false;
   }
 }
