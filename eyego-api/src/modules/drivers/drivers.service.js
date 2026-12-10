@@ -875,7 +875,21 @@ async function getTripHistory(driverId, page = 1, limit = 20) {
     }),
     prisma.trip.count({ where: { driverId, status: { in: ['COMPLETED', 'CANCELLED'] } } }),
   ]);
-  return { trips, total, page, totalPages: Math.ceil(total / limit) };
+  // A filed report shows on its trip, so it is not filed twice and the driver
+  // can see it landed (run 48448317364 #20).
+  const reports = trips.length
+    ? await prisma.tripReport.findMany({
+        where: { driverId, tripId: { in: trips.map((t) => t.id) } },
+        select: { tripId: true, createdAt: true },
+      })
+    : [];
+  const reportedAt = new Map(reports.map((r) => [r.tripId, r.createdAt]));
+  return {
+    trips: trips.map((t) => ({ ...t, reportedAt: reportedAt.get(t.id) ?? null })),
+    total,
+    page,
+    totalPages: Math.ceil(total / limit),
+  };
 }
 
 /**

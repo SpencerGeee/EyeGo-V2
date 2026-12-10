@@ -793,10 +793,14 @@ async function getReceipt(bookingId, userId) {
     .aggregate({ where: { bookingId: booking.id, gatewayResponse: 'TIP', status: 'SUCCESS' }, _sum: { amountPesewas: true } })
     .catch(() => null);
 
+  // Its own line on the receipt; it was buried in "Ride" (run 48448317364 #17).
+  const doorstep = tripFare ? Math.max(0, Number(booking.trip?.doorstepSurchargePesewas) || 0) : 0;
   const extras = tripFare
-    ? tripFare.cargoSurchargePesewas + tripFare.deviationSurchargePesewas + (booking.waitFeePesewas || 0)
+    ? tripFare.cargoSurchargePesewas + tripFare.deviationSurchargePesewas + (booking.waitFeePesewas || 0) + doorstep
     : 0;
-  const riderFees = tripFare ? onDemandFeesIn(booking.trip, tripFare.totalPesewas - extras) : 0;
+  // Fee base unchanged: the booking fee is charged on the ride INCLUDING the
+  // doorstep surcharge (fare.calculator soloRidePesewas), so it is added back.
+  const riderFees = tripFare ? onDemandFeesIn(booking.trip, tripFare.totalPesewas - extras + doorstep) : 0;
 
   return {
     ...(receipt ?? {}),
@@ -815,6 +819,7 @@ async function getReceipt(bookingId, userId) {
           // also drew a "Waiting time" row, so the rows over-added.
           baseFarePesewas: tripFare.totalPesewas - extras - riderFees,
           surcharges: extras,
+          doorstepSurchargePesewas: doorstep,
           // NOT Receipt.platformFeePesewas — that is the DRIVER's commission
           // (run 45876255150 #24). This is the rider's booking + platform fee,
           // the same split the driver's summary names (run 47417526545 #8).

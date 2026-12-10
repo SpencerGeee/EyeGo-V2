@@ -1122,6 +1122,7 @@ export default function ActiveTripScreen() {
 
   // Above the loading return: hooks run in the same order every render.
   const [actionBarHeight, setActionBarHeight] = useState(140 + insets.bottom);
+  const [manageReveal, setManageReveal] = useState(0);
 
   if (isLoading || !trip) {
     return (
@@ -1621,30 +1622,55 @@ export default function ActiveTripScreen() {
     });
   };
 
+  /**
+   * Sends the trip + position to EyeGo safety. The alert always went out before
+   * the 112 call, but the dialog only said "call 112", so the driver could not
+   * alert safety WITHOUT calling, and never knew safety was told (run
+   * 48448317364 #9).
+   */
+  const sendSafetyAlert = async () => {
+    let pos: Awaited<ReturnType<typeof Location.getLastKnownPositionAsync>> = null;
+    try { pos = await Location.getLastKnownPositionAsync(); } catch { /* no position — send alert without coords */ }
+    const payload = {
+      latitude: pos?.coords.latitude,
+      longitude: pos?.coords.longitude,
+      timestamp: new Date().toISOString(),
+    };
+    try {
+      await driverApi.emergencyAlert(id, payload);
+      return true;
+    } catch {
+      // Never block the actual emergency call — but the alert must
+      // still reach dispatch, so queue it for retry.
+      offlineQueue.enqueue('SOS', `/driver/trips/${id}/emergency`, 'POST', payload);
+      return false;
+    }
+  };
+
   const confirmSos = () =>
     Alert.alert(
       'Emergency SOS',
-      `This will call the emergency services on ${emergencyNumber}. Are you in immediate danger?`,
+      `EyeGo safety gets this trip and your location. In immediate danger, call ${emergencyNumber} too.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: `Call ${emergencyNumber}`,
-          style: 'destructive',
+          text: 'Alert EyeGo safety',
           onPress: async () => {
-            let pos: Awaited<ReturnType<typeof Location.getLastKnownPositionAsync>> = null;
-            try { pos = await Location.getLastKnownPositionAsync(); } catch { /* no position — send alert without coords */ }
-            const payload = {
-              latitude: pos?.coords.latitude,
-              longitude: pos?.coords.longitude,
-              timestamp: new Date().toISOString(),
-            };
-            try {
-              await driverApi.emergencyAlert(id, payload);
-            } catch {
-              // Never block the actual emergency call — but the alert must
-              // still reach dispatch, so queue it for retry.
-              offlineQueue.enqueue('SOS', `/driver/trips/${id}/emergency`, 'POST', payload);
-            }
+            const sent = await sendSafetyAlert();
+            notify(
+              sent ? 'EyeGo safety alerted' : 'Alert queued',
+              sent
+                ? 'Our safety team has this trip and your location and will call you.'
+                : 'No connection. Your alert goes out the moment you are back online.',
+              { tone: sent ? 'success' : 'info', duration: 8000 },
+            );
+          },
+        },
+        {
+          text: `Alert and call ${emergencyNumber}`,
+          style: 'destructive',
+          onPress: () => {
+            void sendSafetyAlert();
             void callNumber(emergencyNumber, { label: 'the emergency services' });
           },
         },
@@ -1748,6 +1774,10 @@ export default function ActiveTripScreen() {
         bottomInset={actionBarSpace}
         onNavigate={() => openNavigation(false)}
         chatBadge={unreadChats}
+        // One tap to Manage trip: dragging then scrolling past the slider
+        // failed in four runs (48448317364 #16).
+        onManage={() => setManageReveal((n) => n + 1)}
+        revealKey={manageReveal}
       >
         <Text style={styles.manageHeading}>Manage trip</Text>
         <CabinStrip seatsTotal={total} seatsTaken={passengers} boarded={boardedSeats} />

@@ -74,6 +74,8 @@ export interface SnapSheetProps {
   onDetentChange?: (detent: number) => void;
   /** Changing it returns the sheet to `initial` (a new stage on a shared sheet). */
   resetKey?: string;
+  /** Each new value snaps to full and scrolls `children` into view. */
+  revealKey?: number;
   radius?: number;
   /** The sheet's fill — under `background`, and the footer's and tail's fill. */
   backgroundColor?: string;
@@ -115,6 +117,7 @@ export function SnapSheet({
   detent,
   onDetentChange,
   resetKey,
+  revealKey,
   radius = 28,
   backgroundColor,
   grabberColor = 'rgba(255,255,255,0.22)',
@@ -237,6 +240,27 @@ export function SnapSheet({
     };
   }, [metrics]);
 
+  /**
+   * Each new `revealKey` snaps to full AND scrolls `children` into view. Content
+   * past the fold must be one tap away, not a drag then a scroll (run
+   * 48448317364 #16: "Manage trip" unreachable under the slider, four runs in).
+   */
+  const scrollRef = React.useRef<any>(null);
+  useEffect(() => {
+    if (!revealKey || peekH <= 0) return;
+    const s = stopsSV.value;
+    const i = s.length - 1;
+    idx.value = i;
+    y.value = withSpring(s[i], springs.emphasized);
+    report(i);
+    // After the re-render that turns scrolling on at full.
+    const t = setTimeout(() => {
+      scrollRef.current?.scrollTo?.({ y: peekH + (half ? halfH + gap : 0), animated: true });
+    }, 120);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revealKey]);
+
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: (e) => {
       scrollY.value = e.contentOffset.y;
@@ -293,7 +317,8 @@ export function SnapSheet({
   // Tap on the grabber: step up; from the top, fold back to peek.
   const tap = useMemo(
     () =>
-      Gesture.Tap().onEnd(() => {
+      // 26 pt bar, 44 pt target (run 48448317364 #13).
+      Gesture.Tap().hitSlop({ top: 9, bottom: 9 }).onEnd(() => {
         const s = stopsSV.value;
         const i = idx.value >= s.length - 1 ? 0 : idx.value + 1;
         idx.value = i;
@@ -329,6 +354,7 @@ export function SnapSheet({
             </GestureDetector>
             <GestureDetector gesture={nativeGesture}>
               <Animated.ScrollView
+                ref={scrollRef}
                 onScroll={scrollHandler}
                 scrollEventThrottle={16}
                 scrollEnabled={atFull}

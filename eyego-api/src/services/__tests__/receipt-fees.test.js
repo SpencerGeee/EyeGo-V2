@@ -35,3 +35,15 @@ it('falls back to one ride line when the total does not fit the pinned rates', a
   const { fareBreakdown } = await getReceipt('b1', 'u1');
   expect(fareBreakdown).toMatchObject({ baseFarePesewas: 5768, platformFeePesewas: 0 });
 });
+
+it('itemises the doorstep surcharge without changing the fees or the total (run 48448317364 #17)', async () => {
+  const q = calculateRideFare({ tier: 'ECO', distanceKm: 9.5, durationMin: 18, doorstepPickup: true, doorstepDetourKm: 0.3 });
+  expect(q.doorstepSurchargePesewas).toBeGreaterThan(0);
+  booking.trip = { routeId: null, bookingFeeRate: q.bookingFeeRate, platformFeePesewas: q.platformFeePesewas, doorstepSurchargePesewas: q.doorstepSurchargePesewas };
+  getTripFareForRider.mockResolvedValue(fareOf(q.totalTripCostPesewas));
+
+  const { fareBreakdown } = await getReceipt('b1', 'u1');
+  expect(fareBreakdown.doorstepSurchargePesewas).toBe(q.doorstepSurchargePesewas);
+  expect(fareBreakdown.platformFeePesewas).toBe(q.bookingFeePesewas + q.platformFeePesewas);
+  expect(fareBreakdown.baseFarePesewas + fareBreakdown.surcharges + fareBreakdown.platformFeePesewas).toBe(fareBreakdown.total);
+});

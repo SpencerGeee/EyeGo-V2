@@ -941,7 +941,10 @@ export default function TripScreen() {
       [
         // Lighter as well as shorter. 0.45 was dark enough to read as a panel
         // over the map rather than as shading behind a chip.
-        withOpacity(colors.backgroundDeep, 0.34),
+        // Opaque enough BEHIND THE STATUS BAR that map labels cannot draw over
+        // the clock (run 48448317364 #22), then the same light fade as before.
+        withOpacity(colors.backgroundDeep, 0.78),
+        withOpacity(colors.backgroundDeep, 0.6),
         withOpacity(colors.backgroundDeep, 0.12),
         withOpacity(colors.backgroundDeep, 0),
       ] as const,
@@ -1068,7 +1071,7 @@ export default function TripScreen() {
         colors={scrimColors as unknown as readonly [string, string, ...string[]]}
         // Weighted toward the top so the fade is imperceptible rather than a
         // linear ramp you can still pick out the end of.
-        locations={[0, 0.55, 1]}
+        locations={[0, Math.min(0.6, insets.top / 118), Math.min(0.8, insets.top / 118 + 0.2), 1]}
         style={styles.topScrim}
         pointerEvents="none"
       />

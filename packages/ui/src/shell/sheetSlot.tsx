@@ -104,6 +104,8 @@ export interface SheetSectionsProps {
   children?: React.ReactNode;
   /** Pinned under the content at every detent. */
   footer?: React.ReactNode;
+  /** Bump to snap to full and scroll `children` into view (SnapSheet revealKey). */
+  revealKey?: number;
 }
 
 /**

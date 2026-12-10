@@ -1141,6 +1141,7 @@ export default function HomeScreen() {
             answer the same question the same way. */}
         <Pressable
           style={styles.avatarBtn}
+          hitSlop={4}
           onPress={() => goDeeper('/(tabs)/account' as any)}
           accessibilityLabel="Account"
          accessibilityRole="button">

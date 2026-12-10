@@ -174,29 +174,30 @@ const emergencyAlert = async (req, res) => {
         },
       });
 
+      // The rider reads this thread in Help, so it is written for a person: no
+      // raw database ids (run 48448317364 #5). Ops still has the trip link.
+      const [sosUser, sosTrip] = await Promise.all([
+        prisma.user.findUnique({ where: { id: userId }, select: { name: true, phone: true } }),
+        prisma.trip.findUnique({ where: { id: tripId }, select: { shortId: true } }),
+      ]);
+      const where = require('../../utils/geo-links').describeLocation({ lat, lng });
       await prisma.ticketMessage.create({
         data: {
           ticketId: ticket.id,
           senderId: userId,
           senderRole: 'USER',
-          text: `EMERGENCY triggered by user ${userId} on trip ${tripId}.\nLocation: ${lat}, ${lng}\nPhone: ${passengerPhone || 'N/A'}\nTime: ${timestamp || new Date().toISOString()}`,
+          text:
+            `SOS from ${sosUser?.name || 'a rider'} (${passengerPhone || sosUser?.phone || 'no phone'}) ` +
+            `on trip ${sosTrip?.shortId || tripId.slice(0, 8)}.\nLocation: ${where}\n` +
+            `Time: ${timestamp || new Date().toISOString()}`,
         },
       });
 
-      // Fetch trip driver + admin FCM tokens
+      // Admin devices only. NEVER the driver: the person a rider is alerting
+      // about may be the driver, and a silent alarm must stay silent.
       const redis = require('../../config/redis');
-      const [trip, adminTokenRaw] = await Promise.all([
-        prisma.trip.findUnique({
-          where: { id: tripId },
-          select: { driver: { select: { fcmToken: true } } },
-        }),
-        redis.smembers('admin:fcm_tokens').catch(() => []),
-      ]);
-
-      const fcmTargets = [
-        trip?.driver?.fcmToken,
-        ...adminTokenRaw,
-      ].filter(Boolean);
+      const adminTokenRaw = await redis.smembers('admin:fcm_tokens').catch(() => []);
+      const fcmTargets = [...adminTokenRaw].filter(Boolean);
 
       if (fcmTargets.length > 0) {
         await pushService.sendMulticastPush(
@@ -267,6 +268,40 @@ const emergencyAlert = async (req, res) => {
       logger.error("SOS emergency alert pipeline failed", { tripId, userId, error: err.message, stack: err.stack });
     }
   });
+};
+
+/**
+ * POST /v1/trips/:id/emergency/safe: the rider says they are safe now.
+ *
+ * Recorded, NOT resolved. A rider can be made to tap "I'm safe", so the alert
+ * stays with the safety team, who close it after they have spoken to the
+ * rider. What changes is the urgency they read (run 48448317364 #5: an SOS had
+ * no way to say "false alarm" or "I'm fine").
+ */
+const markSafe = async (req, res) => {
+  const prisma = require('../../config/database');
+  const logger = require('../../utils/logger');
+  const tripId = req.params.id;
+  const userId = req.user.userId;
+  const sos = await prisma.sosEvent.findFirst({
+    where: { tripId, userId, resolvedAt: null },
+    orderBy: { createdAt: 'desc' },
+    select: { id: true },
+  });
+  if (!sos) throw new NotFoundError('There is no open SOS alert on this trip.');
+  const ticket = await prisma.supportTicket.findFirst({
+    where: { userId, priority: 'URGENT', subject: { contains: tripId.slice(0, 8) }, status: { not: 'CLOSED' } },
+    orderBy: { createdAt: 'desc' },
+    select: { id: true },
+  });
+  const at = new Date().toISOString();
+  if (ticket) {
+    await prisma.ticketMessage.create({
+      data: { ticketId: ticket.id, senderId: userId, senderRole: 'USER', text: `Rider marked themselves safe at ${at}.` },
+    });
+  }
+  logger.warn('SOS rider marked safe', { tripId, userId, sosId: sos.id });
+  ok(res, { sosId: sos.id, markedSafeAt: at }, 'Thanks. Our safety team will still check in with you.');
 };
 
 const getTripReceipt = async (req, res) => {
@@ -385,4 +420,4 @@ const deleteTripAlert = async (req, res) => {
   ok(res, await tripsService.deleteTripAlert(req.user.userId, req.params.id), 'Alert removed');
 };
 
-module.exports = { createTripAlert, listTripAlerts, deleteTripAlert, getNearbyDrivers, createTrip, getTrip, getTripByShareToken, getSeatMap, getPulseSchedules, searchTrips, getActiveTrip, getFareEstimate, getDeviationEstimate, emergencyAlert, getTripReceipt, driverNoShow, riderNoShow, markStopArrived, scheduleTrip, getScheduledRides, cancelScheduledRide, getTrackingData, getJoinData, requestTrip, getTripRequestStatus, cancelTripRequest, saveLiveActivityToken };
+module.exports = { createTripAlert, listTripAlerts, deleteTripAlert, getNearbyDrivers, createTrip, getTrip, getTripByShareToken, getSeatMap, getPulseSchedules, searchTrips, getActiveTrip, getFareEstimate, getDeviationEstimate, emergencyAlert, markSafe, getTripReceipt, driverNoShow, riderNoShow, markStopArrived, scheduleTrip, getScheduledRides, cancelScheduledRide, getTrackingData, getJoinData, requestTrip, getTripRequestStatus, cancelTripRequest, saveLiveActivityToken };

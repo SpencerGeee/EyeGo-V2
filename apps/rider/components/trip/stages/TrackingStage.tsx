@@ -250,6 +250,10 @@ function TrackingStageImpl() {
                 <View style={styles.actionIcon}><Ionicons name="add-circle-outline" size={22} color={colors.onSurface} /></View>
                 <Text style={[styles.actionLabel, { color: colors.onSurface }]}>Add a stop</Text>
               </Pressable>
+              <Pressable onPress={() => void routeChange.endHere()} style={styles.action} accessibilityRole="button" accessibilityLabel="End the trip here, where you are now">
+                <View style={styles.actionIcon}><Ionicons name="flag-outline" size={22} color={colors.onSurface} /></View>
+                <Text style={[styles.actionLabel, { color: colors.onSurface }]}>End trip here</Text>
+              </Pressable>
             </View>
           ) : null}
         </SheetSections>

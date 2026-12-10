@@ -789,6 +789,7 @@ export default function ChatScreen() {
               key={reply}
               onPress={() => sendMessage(reply)}
               style={styles.quickReply}
+              hitSlop={{ top: 7, bottom: 7 }}
              accessibilityRole="button">
               <Text style={{ fontSize: 12, fontFamily: fonts.medium, color: colors.onSurface }}>
                 {reply}

@@ -277,8 +277,11 @@ export default function TripCompleteScreen() {
     const waiting = n((snapFare as { waitFeePesewas?: number }).waitFeePesewas);
     if (waiting) rows.push({ label: 'Waiting time', value: formatGhs(waiting) });
 
+    const doorstep = n((fareBreakdown as { doorstepSurchargePesewas?: number } | undefined)?.doorstepSurchargePesewas);
+    if (doorstep) rows.push({ label: 'Doorstep pickup', value: formatGhs(doorstep) });
+
     const surcharges = n(fareBreakdown?.surcharges);
-    if (surcharges && !cargo && !deviation && !waiting) {
+    if (surcharges && !cargo && !deviation && !waiting && !doorstep) {
       rows.push({ label: 'Surcharges', value: formatGhs(surcharges) });
     }
 

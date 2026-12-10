@@ -451,6 +451,8 @@ async function requestRide(userId, body) {
           status: S.REQUESTED,
           version: 0,
           doorstepPickup: effectiveDoorstep,
+          // Kept so the receipt can show it as its own line (run 48448317364 #17).
+          doorstepSurchargePesewas: effectiveDoorstep ? Number(quote.breakdown?.doorstepSurchargePesewas) || 0 : 0,
           pickupLat: effectivePickupLat,
           pickupLng: effectivePickupLng,
           pickupAddress,

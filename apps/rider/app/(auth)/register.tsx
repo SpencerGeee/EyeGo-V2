@@ -155,7 +155,7 @@ export default function RegisterScreen() {
     setNameError('');
 
     if (dob.length !== 14) {
-      setDobError('Please enter a valid date of birth');
+      setDobError(dob ? 'Enter your date of birth as DD / MM / YYYY' : 'Your date of birth is required');
       return;
     }
     setDobError('');
@@ -221,7 +221,7 @@ export default function RegisterScreen() {
           {/* Date of Birth input */}
           <Entrance animation="slideUp" delay={150} style={styles.inputSection}>
             <Input
-              label="Date of birth"
+              label="Date of birth (required)"
               value={dob}
               onChangeText={handleDobChange}
               keyboardType="numeric"
@@ -271,7 +271,9 @@ export default function RegisterScreen() {
             <Button
               label="Continue"
               onPress={handleContinue}
-              disabled={name.trim().length < 2 || dob.length !== 14}
+              // Enabled so a tap explains what is missing: disabled, it did
+              // nothing and said nothing (run 48448317364 #12).
+              disabled={updateProfile.isPending}
               loading={updateProfile.isPending}
             />
             {updateProfile.isError && (

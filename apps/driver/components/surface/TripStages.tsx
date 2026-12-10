@@ -76,6 +76,8 @@ export interface TripStagesProps {
   onNavigate?: () => void;
   /** Unread chat messages — shown on the Chat action. */
   chatBadge?: number;
+  /** Bump to snap the sheet to full with `children` (Manage trip) in view. */
+  revealKey?: number;
 }
 
 export function TripStages({
@@ -89,6 +91,7 @@ export function TripStages({
   bottomInset = 0,
   onNavigate,
   chatBadge = 0,
+  revealKey,
 }: TripStagesProps) {
   const colors = useColors();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -383,6 +386,7 @@ export function TripStages({
         // The whole bar height plus a margin: subtracting the safe area left
         // "Manage trip" / "Scan to pay" under the slider (run 47968181986 #6).
         footer={bottomInset > 0 ? <View style={{ height: bottomInset + 24 }} /> : undefined}
+        revealKey={revealKey}
       >
         {children ? <View style={styles.body}>{children}</View> : undefined}
       </SheetSections>

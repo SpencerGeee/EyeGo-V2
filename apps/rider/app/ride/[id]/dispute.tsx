@@ -15,8 +15,9 @@ import { Text, Button, GlassSurface } from '@eyego/ui';
 import { useColors, Colors } from '../../../utils/useColors';
 import { useShallow } from 'zustand/react/shallow';
 import { useRideStore } from '../../../stores/ride.store';
-import { apiClient, bookingsApi } from '@eyego/api';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiClient, bookingsApi, tripsApi } from '@eyego/api';
+import { shortDateTime } from '@eyego/utils';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 /**
  * "I LEFT SOMETHING IN THE CAR" IS THE MOST COMMON POST-TRIP CONTACT THERE IS,
@@ -100,11 +101,30 @@ export default function DisputeScreen() {
     disputeMutation.mutate();
   };
 
-  const trip = selectedTrip as any;
-  const dropoff = trip?.dropoffLocation?.name ?? trip?.route?.name ?? 'Recent Trip';
-  const vehicle = trip?.vehicle
+  // The trip this report is about, fetched by its id: the store's
+  // `selectedTrip` is whatever the rider last browsed, often nothing.
+  const tripQ = useQuery({
+    queryKey: ['dispute-trip', id],
+    queryFn: async () => {
+      try {
+        const r: any = await tripsApi.getById(id);
+        return r?.data?.data?.trip ?? r?.data?.trip ?? null;
+      } catch {
+        const r: any = await bookingsApi.getReceipt(id).catch(() => null);
+        return r?.data?.data?.receipt?.trip ?? r?.receipt?.trip ?? null;
+      }
+    },
+    enabled: !!id,
+    staleTime: 60_000,
+  });
+  const trip = (tripQ.data ?? selectedTrip) as any;
+  const dropoff: string | null =
+    trip?.dropoffAddress ?? trip?.dropoffLocation?.name ?? trip?.route?.destinationName ?? trip?.route?.name ?? null;
+  const vehicle: string | null = trip?.vehicle
     ? `${trip.vehicle.model ?? 'Vehicle'}${trip.vehicle.color ? ' • ' + trip.vehicle.color : ''}`
-    : 'Shared Van';
+    : null;
+  const tripWhen = trip?.completedAt ?? trip?.departureTime ?? trip?.createdAt ?? null;
+  const tripDate = tripWhen ? shortDateTime(tripWhen) : null;
 
   if (submitted) {
     return (
@@ -178,27 +198,33 @@ export default function DisputeScreen() {
             Tell us what went wrong with this trip and we'll make it right.
           </Text>
 
-          {/* Trip summary card */}
+          {/* Trip summary card: the REAL trip, or nothing. It used to fall
+              back to a made-up "Recent Trip · Shared Van" for a private
+              Economy ride (run 48448317364 #19). */}
+          {dropoff ? (
           <GlassSurface borderRadius={radii['2xl']} intensity="low" style={styles.tripCard}>
             <View style={styles.tripThumb}>
               <Ionicons name="location" size={26} color={colors.primary} />
             </View>
             <View style={{ flex: 1 }}>
               <View style={styles.tripMetaRow}>
-                <Text variant="labelCaps" color={colors.primary}>COMPLETED</Text>
-                <Text style={styles.tripDate}>Recent</Text>
+                <Text variant="labelCaps" color={colors.primary}>{String(trip?.status ?? 'TRIP').replace(/_/g, ' ')}</Text>
+                {tripDate ? <Text style={styles.tripDate}>{tripDate}</Text> : null}
               </View>
               <Text variant="titleSmall" numberOfLines={1} style={{ color: colors.onSurface }}>
                 {dropoff}
               </Text>
+              {vehicle ? (
               <View style={styles.tripVehicleRow}>
                 <Ionicons name="car" size={14} color={colors.outline} />
                 <Text variant="bodySmall" color={colors.onSurfaceVariant}>
                   {vehicle}
                 </Text>
               </View>
+              ) : null}
             </View>
           </GlassSurface>
+          ) : null}
 
           {/* Issue chips */}
           <Text variant="titleSmall" style={styles.sectionTitle}>
@@ -236,8 +262,10 @@ export default function DisputeScreen() {
             <Text variant="titleSmall" style={{ color: colors.onSurface }}>
               Details
             </Text>
-            <Text variant="bodySmall" color={colors.outline}>
-              Optional
+            <Text variant="bodySmall" color={isLostItem ? colors.primary : colors.outline}>
+              {/* Lost items need a description; the label said Optional and
+                  then blocked submit (run 48448317364 #19). */}
+              {isLostItem ? 'Required' : 'Optional'}
             </Text>
           </View>
           <View style={styles.textAreaWrap}>

@@ -67,7 +67,7 @@ export default function HelpScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const qc = useQueryClient();
   const userId = useAuthStore((s) => s.user?.id);
-  const { supportPhone } = usePlatformConfig();
+  const { supportPhone, emergencyNumber } = usePlatformConfig();
 
   const [compose, setCompose] = useState(false);
   const [category, setCategory] = useState<string>('');
@@ -187,9 +187,13 @@ export default function HelpScreen() {
                   key={t.id}
                   icon="chatbox-ellipses-outline"
                   title={t.subject}
-                  subtitle={`${shortDate(t.updatedAt ?? t.createdAt)}${last?.text ? ` · ${last.senderRole === 'SUPPORT' || last.senderRole === 'ADMIN' ? 'EyeGo: ' : ''}${last.text}` : ''}`}
+                  subtitle={`${shortDate(t.updatedAt ?? t.createdAt)}${last?.text ? ` · ${last.senderRole === 'SUPPORT' || last.senderRole === 'ADMIN' ? 'EyeGo: ' : last.senderRole === 'DRIVER' ? 'Driver: ' : ''}${last.text}` : ''}`}
                   subtitleLines={1}
-                  value={STATUS_LABEL[t.status] ?? t.status}
+                  value={
+                    t.priority === 'URGENT' && (t.status === 'OPEN' || t.status === 'IN_PROGRESS')
+                      ? 'Safety team on it'
+                      : STATUS_LABEL[t.status] ?? String(t.status ?? '').replace(/_/g, ' ').toLowerCase()
+                  }
                   valueColor={t.status === 'OPEN' || t.status === 'IN_PROGRESS' ? colors.primary : colors.onSurfaceVariant}
                   onPress={() => setOpenId(t.id)}
                 />
@@ -282,7 +286,15 @@ export default function HelpScreen() {
                   );
                 })
               )}
-              {thread && (thread.messages ?? []).every((m: any) => m.senderRole !== 'SUPPORT' && m.senderRole !== 'ADMIN') ? (
+              {thread && thread.priority === 'URGENT' ? (
+                // An SOS is not a support email (run 48448317364 #5).
+                <Text style={styles.note}>
+                  Emergency: our safety team was paged the moment you raised this. In danger now? Call {emergencyNumber}.
+                </Text>
+              ) : thread &&
+                (thread.messages ?? []).every(
+                  (m: any) => m.senderRole !== 'SUPPORT' && m.senderRole !== 'ADMIN' && m.senderRole !== 'DRIVER',
+                ) ? (
                 <Text style={styles.note}>No reply yet — we usually answer within a few hours.</Text>
               ) : null}
               <TextInput

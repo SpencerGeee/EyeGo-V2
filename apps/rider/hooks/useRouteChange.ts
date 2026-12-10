@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react';
 import { Alert } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import * as Location from 'expo-location';
 import { ridesApi } from '@eyego/api';
 import { formatGhs } from '@eyego/utils';
 import { goDeeper, notify } from '@eyego/ui';
@@ -89,5 +90,21 @@ export function useRouteChange(tripId: string | null | undefined) {
     }, [apply]),
   );
 
-  return { changeDestination: () => start('destination'), addStop: () => start('stop') };
+  /**
+   * End the ride early, where the rider is now: a destination change to the
+   * current spot, priced and confirmed like any other, so the fare is fair and
+   * the driver is told (run 48448317364 #10: no way to get out early).
+   */
+  const endHere = useCallback(async () => {
+    const pos =
+      (await Location.getLastKnownPositionAsync({ maxAge: 30_000 }).catch(() => null)) ??
+      (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null));
+    if (!pos) {
+      notify("Couldn't find where you are", 'Ask your driver to end the trip here.');
+      return;
+    }
+    await apply('destination', { lat: pos.coords.latitude, lng: pos.coords.longitude, address: 'Here (ending early)' });
+  }, [apply]);
+
+  return { changeDestination: () => start('destination'), addStop: () => start('stop'), endHere };
 }

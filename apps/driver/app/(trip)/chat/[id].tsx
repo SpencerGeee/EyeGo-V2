@@ -640,7 +640,7 @@ export default function TripChatScreen() {
             contentContainerStyle={styles.quickReplies}
           >
             {QUICK_REPLIES.map((reply) => (
-              <Pressable key={reply} onPress={() => void sendMessage(reply)} style={styles.quickReply} accessibilityRole="button">
+              <Pressable key={reply} onPress={() => void sendMessage(reply)} style={styles.quickReply} hitSlop={{ top: 7, bottom: 7 }} accessibilityRole="button" accessibilityLabel={`Send: ${reply}`}>
                 <Text style={{ fontSize: 12, fontFamily: fonts.medium, color: colors.onSurface }}>{reply}</Text>
               </Pressable>
             ))}

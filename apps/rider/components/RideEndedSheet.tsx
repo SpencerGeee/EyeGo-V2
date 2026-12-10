@@ -246,7 +246,7 @@ function rebook(notice: RideEndedNotice) {
 }
 
 /** Where one notice leads — the sheet's primary action and a digest row's tap. */
-function openNotice(notice: RideEndedNotice) {
+export function openNotice(notice: RideEndedNotice) {
   const tripId = notice.tripId ?? null;
   const bookingQs = notice.bookingId ? `?bookingId=${notice.bookingId}` : '';
   switch (notice.reason) {

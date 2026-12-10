@@ -5,6 +5,7 @@ import {
   StyleSheet,
   Pressable,
   useWindowDimensions,
+  Alert,
 } from 'react-native';
 import MapboxGL from '../../utils/mapbox';
 import { useRouter, useLocalSearchParams, useFocusEffect, type Href } from 'expo-router';
@@ -47,6 +48,9 @@ import { setDriverWidgetData } from '../../modules/eyego-driver-widget';
  * time is expensive.
  */
 const BLOCK_DISMISS_TTL_MS = 10 * 60 * 1000;
+
+/** Process-wide: see the cold-start resume effect in the screen. */
+let coldStartResumeChecked = false;
 
 export default function HomeScreen() {
   const colors = useColors();
@@ -169,6 +173,21 @@ export default function HomeScreen() {
       goDeeper({ pathname: '/(trip)/active/[id]', params: { id: activeTripData.id } } as Href);
     }
   }, [activeTripData?.id]);
+
+  /**
+   * A relaunch mid-trip goes straight back to the trip (run 48448317364 #7),
+   * like the rider app. Once per process, on the FIRST answer only: a driver
+   * who backs out to Home later stays on Home. A booked future trip is not
+   * "in progress", so it never auto-opens.
+   */
+  useEffect(() => {
+    if (coldStartResumeChecked || activeTripData === undefined) return;
+    coldStartResumeChecked = true;
+    const status = String(activeTripData?.status ?? '');
+    if (activeTripData?.id && tripLive && !['SCHEDULED', 'FILLING', 'CONFIRMED'].includes(status)) {
+      openLiveTrip();
+    }
+  }, [activeTripData, tripLive, openLiveTrip]);
 
   // A tapped row that has since left the board (taken, cancelled, expired)
   // must not stay focused, or the next open of the sheet shows a ghost.
@@ -683,6 +702,19 @@ export default function HomeScreen() {
 
   const handleToggleOnline = useCallback(async () => {
     if (isOnline) {
+      // Mid-trip, going offline is a decision about the NEXT ride, not this
+      // one; say so before doing it (run 48448317364 #14).
+      if (activeTripId || activeTripData) {
+        Alert.alert(
+          'You have a trip in progress',
+          'Your current trip carries on as normal. Going offline only stops new ride requests.',
+          [
+            { text: 'Stay online', style: 'cancel' },
+            { text: 'Go offline', style: 'destructive', onPress: () => goOffline.mutate() },
+          ],
+        );
+        return;
+      }
       goOffline.mutate();
       return;
     }
@@ -716,7 +748,7 @@ export default function HomeScreen() {
       }
     }
     goOnline.mutate();
-  }, [isOnline, hasPermission, location, walletData, goOnline, goOffline, platformConfig.driverOnlineEnabled]);
+  }, [isOnline, hasPermission, location, walletData, goOnline, goOffline, platformConfig.driverOnlineEnabled, activeTripId, activeTripData]);
 
   /**
    * The home-screen widget's Online/Offline pill (eyego-driver://home?go=…).

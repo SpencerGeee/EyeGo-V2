@@ -11,6 +11,7 @@ import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { bookingsApi, queryKeys } from '@eyego/api';
 import { useUnreadNotifications } from '../../hooks/useUnreadNotifications';
+import { openNotice, noticeOf } from '../../components/RideEndedSheet';
 import { relativeTime, formatGhs, shortDateTime } from '@eyego/utils';
 import { fonts, fontSizes, spacing, radii, withOpacity } from '@eyego/config';
 import { useColors, Colors } from '../../utils/useColors';
@@ -362,19 +363,36 @@ function LiveRequestCard({ colors, styles }: { colors: Colors; styles: ReturnTyp
   );
 }
 
-function NotificationItem({ notification, colors, styles }: { notification: any; colors: Colors; styles: ReturnType<typeof makeStyles> }) {
+/**
+ * Same words and same tap as the bell inbox: this row showed a bare title and
+ * did nothing, so "Support replied" was empty and a dead end (run 48448317364 #18).
+ */
+function NotificationItem({ notification, colors, styles, markRead }: { notification: any; colors: Colors; styles: ReturnType<typeof makeStyles>; markRead: (id: string) => void }) {
   const iconName = NOTIF_ICONS[notification.type] ?? 'notifications-outline';
+  const onPress = () => {
+    markRead(notification.id);
+    if (notification.outcome) return openNotice(noticeOf(notification.outcome));
+    if (notification.tripId) goDeeper(`/ride/${notification.tripId}` as never);
+  };
 
   return (
-    <View style={[styles.itemCard, styles.notifCard]}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${notification.title}. ${notification.body ?? ''}`}
+      style={[styles.itemCard, styles.notifCard]}
+    >
       <View style={[styles.itemIcon, { backgroundColor: withOpacity(colors.primary, 0.08) }]}>
         <Ionicons name={iconName} size={18} color={colors.primary} />
       </View>
       <View style={styles.itemBody}>
         <Text style={styles.itemTitle} numberOfLines={1}>{notification.title}</Text>
+        {notification.body ? (
+          <Text style={styles.itemMeta} numberOfLines={2}>{notification.body}</Text>
+        ) : null}
         <Text style={styles.itemMeta}>{relativeTime(notification.createdAt)}</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -715,6 +733,7 @@ export default function ActivityScreen() {
     isError: notifsError,
     isRefetching: notifsRefetching,
     refetch: refetchNotifs,
+    markRead: markNotifRead,
   } = useUnreadNotifications();
 
   const {
@@ -946,7 +965,7 @@ export default function ActivityScreen() {
             ) : item.type === 'trip' ? (
               <TripItem booking={item.data} colors={colors} styles={styles} />
             ) : (
-              <NotificationItem notification={item.data} colors={colors} styles={styles} />
+              <NotificationItem notification={item.data} colors={colors} styles={styles} markRead={markNotifRead} />
             )
           }
           ListHeaderComponent={filter === 'trips' ? <LiveRequestCard colors={colors} styles={styles} /> : undefined}

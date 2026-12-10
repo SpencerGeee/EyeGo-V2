@@ -979,6 +979,12 @@ export interface MarkerViewProps {
   anchor?: string;
   /** Unused under MapLibre (view annotations always track content changes) — kept for prop compat with the old Mapbox-style API. */
   tracksViewChanges?: boolean;
+  /**
+   * What VoiceOver reads. Omitted = decorative and hidden from the tree: the
+   * native annotation surfaced as a button with an empty label on every pin
+   * (run 48448317364 #13).
+   */
+  accessibilityLabel?: string;
 }
 
 /**
@@ -993,11 +999,14 @@ function useAppliedRotation(rotation: number | undefined, compensate: boolean) {
   return compensate ? rotation - mapBearing : rotation;
 }
 
-export const MarkerView = ({ coordinate, children, rotation, anchor, screenRotation }: MarkerViewProps) => {
+export const MarkerView = ({ coordinate, children, rotation, anchor, screenRotation, accessibilityLabel }: MarkerViewProps) => {
   const applied = useAppliedRotation(rotation, !screenRotation);
+  const a11y = accessibilityLabel
+    ? { accessible: true, accessibilityLabel, accessibilityRole: 'image' as const }
+    : { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
   return (
-    <NativeViewAnnotation lngLat={coordinate} anchor={anchor as any}>
-      {applied != null ? <View style={{ transform: [{ rotate: `${applied}deg` }] }}>{children}</View> : children}
+    <NativeViewAnnotation lngLat={coordinate} anchor={anchor as any} {...(a11y as any)}>
+      <View {...a11y} style={applied != null ? { transform: [{ rotate: `${applied}deg` }] } : undefined}>{children}</View>
     </NativeViewAnnotation>
   );
 };

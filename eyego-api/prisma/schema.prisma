@@ -521,6 +521,9 @@ model Trip {
   // server-wins arbiter. Never decreases, never reused.
   version         Int        @default(0)
   doorstepPickup  Boolean    @default(false)
+  /// The doorstep surcharge the signed quote priced (0 when not a doorstep
+  /// pickup). Its own receipt line; already inside the fare total.
+  doorstepSurchargePesewas Int @default(0)
   pickupLat       Float?
   pickupLng       Float?
   pickupAddress   String?

@@ -442,6 +442,44 @@ const [doorstepInfo, setDoorstepInfo] = useState<{ offsetMeters: number; offRoad
     // silent staleness the doorstep and heavy-load toggles are here for.
   }, [origin, destination, doorstepPickup, heavyLoad, seats]);
 
+  /**
+   * THE DOORSTEP PRICE IS THE DIFFERENCE BETWEEN TWO FARES, NOT THE SURCHARGE.
+   *
+   * Declining a doorstep pickup moves the pickup to the kerb, which also changes
+   * the route the fare is measured along. So "+GH₵5.00" (the surcharge alone)
+   * was not what the toggle did to the price: it moved the fare by GH₵5.40
+   * (run 48448317364 #2). Quote the OTHER answer once for the selected tier and
+   * show the real gap.
+   */
+  const [doorstepDeltaPesewas, setDoorstepDeltaPesewas] = useState<number | null>(null);
+  const shownFare = fares[rideTier] ?? null;
+  useEffect(() => {
+    setDoorstepDeltaPesewas(null);
+    if (!origin || !destination || !doorstepInfo?.offRoad || shownFare == null) return;
+    let live = true;
+    ridesApi
+      .quote({
+        pickupLat: origin.latitude,
+        pickupLng: origin.longitude,
+        dropoffLat: destination.latitude,
+        dropoffLng: destination.longitude,
+        doorstepPickup: !doorstepEffective,
+        heavyLoad,
+        seatCount: seats,
+        tier: rideTier,
+      })
+      .then((q) => {
+        if (!live || q?.amountPesewas == null) return;
+        setDoorstepDeltaPesewas(Math.abs(shownFare - q.amountPesewas));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownFare, doorstepEffective, doorstepInfo?.offRoad, rideTier]);
+  const doorstepPricePesewas = doorstepDeltaPesewas ?? doorstepInfo?.feePesewas ?? null;
+
   const fare = fares[rideTier] ?? null;
 
   const next = useCallback(() => {
@@ -772,8 +810,8 @@ const [doorstepInfo, setDoorstepInfo] = useState<{ offsetMeters: number; offRoad
                   label="Doorstep pickup"
                   blurb={
                     doorstepEffective
-                      ? `Your pickup pin is about ${doorstepInfo.offsetMeters} m off the road, so the driver comes in to you${doorstepInfo.feePesewas ? ` (+${formatGhs(doorstepInfo.feePesewas)})` : ''}. Walk ${doorstepInfo.offsetMeters} m to the road to skip it.`
-                      : `We'll meet you on the nearest road instead — about a ${doorstepInfo.offsetMeters} m walk${doorstepInfo.feePesewas ? `, saving ${formatGhs(doorstepInfo.feePesewas)}` : ', and no doorstep fee'}.`
+                      ? `Your pickup pin is about ${doorstepInfo.offsetMeters} m off the road, so the driver comes in to you${doorstepPricePesewas ? ` (+${formatGhs(doorstepPricePesewas)})` : ''}. Walk ${doorstepInfo.offsetMeters} m to the road to skip it.`
+                      : `We'll meet you on the nearest road instead — about a ${doorstepInfo.offsetMeters} m walk${doorstepPricePesewas ? `, saving ${formatGhs(doorstepPricePesewas)}` : ', and no doorstep fee'}.`
                   }
                   value={doorstepEffective}
                   onChange={(v) => setRideOptions({ doorstepPickup: v })}

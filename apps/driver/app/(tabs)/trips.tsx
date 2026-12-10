@@ -103,7 +103,13 @@ export default function TripsScreen() {
             : goDeeper(`/(trip)/active/${item.id}`)
         }
       />
-      {segment === 'history' && item.status === 'COMPLETED' && (
+      {segment === 'history' && item.status === 'COMPLETED' && item.reportedAt ? (
+        <View style={styles.reportBtn} accessibilityLabel="Passenger reported, under review">
+          <Ionicons name="checkmark-circle-outline" size={13} color={colors.primary} />
+          <Text variant="caption" color={colors.primary}>Reported · under review</Text>
+        </View>
+      ) : null}
+      {segment === 'history' && item.status === 'COMPLETED' && !item.reportedAt && (
         <Pressable
           style={styles.reportBtn}
           onPress={() => goDeeper(`/(trip)/report/${item.id}` as any)}

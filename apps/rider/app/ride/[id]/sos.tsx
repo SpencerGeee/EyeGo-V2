@@ -49,6 +49,20 @@ export default function SOSScreen() {
   const { driverLocation } = useRideStore(useShallow((s) => ({ driverLocation: s.driverLocation })));
 
   const [alertSent, setAlertSent] = useState(false);
+  const [markedSafe, setMarkedSafe] = useState(false);
+  const [markingSafe, setMarkingSafe] = useState(false);
+  /** Recorded for the safety team, not a cancel: see markSafe on the server. */
+  const markSafe = async () => {
+    setMarkingSafe(true);
+    try {
+      await apiClient.post(`/trips/${id}/emergency/safe`);
+      setMarkedSafe(true);
+    } catch (err: any) {
+      notify("Couldn't reach the safety team", err?.response?.data?.message ?? 'Please try again, or call them.');
+    } finally {
+      setMarkingSafe(false);
+    }
+  };
   /**
    * Same fact as `alertSent`, readable from inside the streaming interval.
    *
@@ -496,9 +510,41 @@ export default function SOSScreen() {
           </Text>
           <Text style={styles.reassureSub}>
             {alertSent
-              ? `Coordinates sent: ${coordsString}`
+              ? `Our safety team has been paged and is following your live location (${coordsString}).`
               : 'Your live location is being monitored throughout this trip.'}
           </Text>
+          {/* Who was told, and the way back down (run 48448317364 #5, #8). */}
+          {alertSent ? (
+            <View style={{ marginTop: spacing.md, gap: spacing.sm, alignSelf: 'stretch' }}>
+              <Text style={styles.reassureSub}>
+                {contactsList.length > 0
+                  ? `We also texted ${contactsList.length === 1 ? (contactsList[0].name || 'your trusted contact') : `your ${contactsList.length} trusted contacts`}.`
+                  : 'You have no trusted contacts, so only EyeGo safety was told.'}
+              </Text>
+              {contactsList.length === 0 ? (
+                <Pressable
+                  onPress={() => goDeeper('/profile/emergency-contacts')}
+                  accessibilityRole="button"
+                  style={[styles.safeBtn, { borderColor: colors.primary }]}
+                >
+                  <Text style={[styles.safeBtnText, { color: colors.primary }]}>Add a trusted contact</Text>
+                </Pressable>
+              ) : null}
+              {markedSafe ? (
+                <Text style={styles.reassureSub}>You told us you are safe. Our team will still check in with you.</Text>
+              ) : (
+                <Pressable
+                  onPress={markSafe}
+                  disabled={markingSafe}
+                  accessibilityRole="button"
+                  accessibilityLabel="I'm safe now. Tell the safety team"
+                  style={[styles.safeBtn, { borderColor: colors.outline }, markingSafe && { opacity: 0.6 }]}
+                >
+                  <Text style={styles.safeBtnText}>{markingSafe ? 'Telling the team…' : "I'm safe now"}</Text>
+                </Pressable>
+              )}
+            </View>
+          ) : null}
         </MotiView>
 
         {/* Trip Protection */}
@@ -660,8 +706,11 @@ export default function SOSScreen() {
             size={20}
             color={colors.onPrimary}
           />
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.sosButtonText}>
-            {alertSent ? 'Safety alerted' : loading ? 'Sending alert…' : 'Send SOS to EyeGo'}
+          {/* Short enough for 375 pt: fit-to-width does not shrink under
+              Fabric, so "Send SOS to EyeGo" clipped on the SE (run 48448317364 #11).
+              The full wording is the accessibility label above. */}
+          <Text numberOfLines={1} style={styles.sosButtonText}>
+            {alertSent ? 'Safety alerted' : loading ? 'Sending…' : 'Send SOS'}
           </Text>
         </Pressable>
 
@@ -781,6 +830,19 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     color: colors.onSurface,
     textAlign: 'center',
     marginBottom: spacing.xs,
+  },
+  safeBtn: {
+    minHeight: 44,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+  },
+  safeBtnText: {
+    fontFamily: fonts.semiBold,
+    fontSize: fontSizes.bodyMedium,
+    color: colors.onSurface,
   },
   reassureSub: {
     fontFamily: fonts.regular,

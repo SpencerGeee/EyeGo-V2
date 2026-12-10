@@ -70,6 +70,8 @@ router.post('/:id/group', authenticate, bookingsController.createGroup);
 
 // POST /v1/trips/:id/emergency  — SOS emergency alert
 router.post('/:id/emergency', authenticate, tripsController.emergencyAlert);
+// POST /v1/trips/:id/emergency/safe — rider says they are safe (recorded, not resolved)
+router.post('/:id/emergency/safe', authenticate, tripsController.markSafe);
 
 // POST /v1/trips/:id/live-activity-token — rider registers/refreshes the
 // ActivityKit push token for their lock-screen Live Activity on this trip.
