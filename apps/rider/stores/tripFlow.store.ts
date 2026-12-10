@@ -112,6 +112,15 @@ interface TripFlowState {
   bookingFor: 'self' | 'guest';
   /** True when the rider has a live ride elsewhere, so the UI can say so. */
   hasLiveRideElsewhere: boolean;
+  /**
+   * The rider tapped Request. One-shot: RequestStage POSTs only after taking it.
+   * seed() runs in the surface's effect, AFTER its children's, so a stale
+   * 'request' stage rendered on the next open and its mount effect booked the
+   * old destination again (run 48448317364 #1). A mount is not an intent.
+   */
+  requestIntent: boolean;
+  armRequest: () => void;
+  takeRequestIntent: () => boolean;
 
   setPreviewPath: (path: TripFlowState['previewPath']) => void;
   setSearchPlace: (place: SearchPlace | null) => void;
@@ -151,6 +160,13 @@ export const useTripFlow = create<TripFlowState>((set, get) => ({
   pinnedToSearch: false,
   bookingFor: 'self',
   hasLiveRideElsewhere: false,
+  requestIntent: false,
+  armRequest: () => set({ requestIntent: true }),
+  takeRequestIntent: () => {
+    const armed = get().requestIntent;
+    if (armed) set({ requestIntent: false });
+    return armed;
+  },
 
   setPreviewPath: (previewPath) => set({ previewPath }),
   setSearchPlace: (searchPlace) => set({ searchPlace }),
@@ -175,11 +191,17 @@ export const useTripFlow = create<TripFlowState>((set, get) => ({
       // a resumed trip pinned to a search sheet it never asked for.
       pinnedToSearch: false,
       hasLiveRideElsewhere: false,
+      requestIntent: false,
       bookingFor: 'self',
     }),
 
   go: (stage, params) =>
-    set((s) => ({ stage, stack: [...s.stack, stage], ...(params ?? {}) })),
+    set((s) => ({
+      stage,
+      stack: [...s.stack, stage],
+      ...(stage === 'request' ? { requestIntent: true } : {}),
+      ...(params ?? {}),
+    })),
 
   /**
    * Server-driven stage change. Called ONLY by the trip surface's subscription

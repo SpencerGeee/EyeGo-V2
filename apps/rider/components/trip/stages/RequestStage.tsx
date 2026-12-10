@@ -1047,6 +1047,9 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
       return;
     }
 
+    // Only a Request tap books. A stale stage re-rendered on the next surface
+    // open re-POSTed the old destination after a cancel (run 48448317364 #1).
+    if (!useTripFlow.getState().takeRequestIntent()) return;
     if (!destination) return;
 
     // A request with no pickup coordinate cannot be dispatched: driver matching

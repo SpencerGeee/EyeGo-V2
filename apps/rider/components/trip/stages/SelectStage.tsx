@@ -617,6 +617,7 @@ function SelectStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
                       // Same declaration as every other push out of a
                       // client-owned stage — see utils/tripSurfaceReturn.
                       expectTripSurfaceReturn();
+                      useTripFlow.getState().armRequest();
                       goDeeper('/ride/request' as any);
                     }}
                     accessibilityRole="button"
