@@ -1213,6 +1213,15 @@ export default function HomeScreen() {
               <SkeletonValue loading={walletPending} width={78} height={22}>
                 <Text style={styles.statValue}>{formatGhs(walletData?.balancePesewas ?? 0)}</Text>
               </SkeletonValue>
+              {/* The commission is debited at boarding (refunded if the ride is
+                  cancelled), so mid-trip the balance has dropped before Today
+                  has risen. Say so instead of letting it read as lost money
+                  (run 48341685883 #17). True before boarding too. */}
+              {activeTripId ? (
+                <Text variant="caption" color={colors.onSurfaceVariant} numberOfLines={2} style={{ textAlign: 'center', marginTop: 2 }}>
+                  Commission comes off at boarding
+                </Text>
+              ) : null}
             </View>
           </Entrance>
 
