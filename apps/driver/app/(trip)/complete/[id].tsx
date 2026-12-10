@@ -579,18 +579,26 @@ export default function TripCompleteScreen() {
                   ?? (commissionRate > 0 ? Math.round(commissionTotal / commissionRate) : 0);
                 const fees = totalPaidPesewas + totalCash - base;
                 return base > 0 && fees >= 50
-                  ? `EyeGo Commission (${pct}% of ${formatGhs(base)} ride fare; ${formatGhs(fees)} in fees is all yours)`
+                  ? `EyeGo Commission (${pct}% of ${formatGhs(base)} ride fare; the ${formatGhs(fees)} booking fee is all yours)`
                   : `EyeGo Commission (${pct}% of ride fare)`;
               })()}
             </Text>
             <Text variant="bodyMedium" color={colors.onSurfaceVariant} style={{ flexShrink: 0 }}>− {formatGhs(commissionTotal)}</Text>
           </View>
 
+          {/* The tip is earnings too: Home's Today counted it, this total did not (run 48341685883 #14). */}
+          {tipPesewas > 0 && (
+            <View style={styles.receiptRow}>
+              <Text variant="bodyMedium" color={colors.onSurfaceVariant}>Tip (100% yours)</Text>
+              <Text variant="bodyMedium" color={colors.online}>+ {formatGhs(tipPesewas)}</Text>
+            </View>
+          )}
+
           <View style={styles.divider} />
 
           <View style={styles.receiptRowTotal}>
             <Text variant="titleMedium">Your net earnings</Text>
-            <Text variant="titleMedium" color={colors.primary}>{formatGhs(driverNetTotal)}</Text>
+            <Text variant="titleMedium" color={colors.primary}>{formatGhs(driverNetTotal + tipPesewas)}</Text>
           </View>
 
           {completedTrip?.route?.distanceKm && (

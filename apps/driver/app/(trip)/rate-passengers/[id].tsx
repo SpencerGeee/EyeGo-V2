@@ -263,7 +263,8 @@ export default function RatePassengersScreen() {
         <View style={styles.headerBack} />
       </View>
 
-      <KeyboardAwareScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" bottomOffset={24}>
+      {/* flex: 1 so the list ends at the pinned footer instead of running under it: Finish Rating covered the comment box (run 48341685883 #15). */}
+      <KeyboardAwareScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" bottomOffset={24}>
         {/* Progress indicator */}
         <View style={styles.progressRow}>
           {passengers.map((_, i) => (

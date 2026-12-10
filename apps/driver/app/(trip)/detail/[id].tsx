@@ -25,8 +25,9 @@ function StatBox({ icon, label, value, color, colors }: {
       <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: `${c}18`, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: `${c}33` }}>
         <Ionicons name={icon} size={20} color={c} />
       </View>
-      <Text style={{ fontFamily: fonts.displayBold, fontSize: fontSizes.titleSmall, color: colors.onSurface }}>{value}</Text>
-      <Text variant="caption" color={colors.onSurfaceVariant} style={{ textAlign: 'center' }}>{label}</Text>
+      {/* One line, shrink to fit: 'GH₵57.' / '43' broke mid-number in a four-tile row (run 48341685883 #16). */}
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ alignSelf: 'stretch', textAlign: 'center', fontFamily: fonts.displayBold, fontSize: fontSizes.titleSmall, color: colors.onSurface }}>{value}</Text>
+      <Text variant="caption" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} color={colors.onSurfaceVariant} style={{ alignSelf: 'stretch', textAlign: 'center' }}>{label}</Text>
     </View>
   );
 }

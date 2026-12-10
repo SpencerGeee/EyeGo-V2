@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo } from 'react';
 import { View, StyleSheet, Alert, Pressable, RefreshControl } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useRouter, useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
@@ -21,6 +22,7 @@ import { TAB_BAR_BASE_HEIGHT } from './_layout';
  */
 export default function ProfileScreen() {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   const { user, logout } = useAuthStore();
@@ -82,7 +84,6 @@ export default function ProfileScreen() {
     <Screen
       title="Account"
       back={false}
-      contentContainerStyle={{ paddingBottom: TAB_BAR_BASE_HEIGHT + 64 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
     >
       {/* Who you are */}
@@ -175,6 +176,9 @@ export default function ProfileScreen() {
       <Text variant="caption" color={colors.onSurfaceVariant} style={styles.version}>
         EyeGo {Constants.expoConfig?.version ?? ''}
       </Text>
+      {/* A spacer, like home/services: the keyboard-aware scroll view dropped
+          contentContainer paddingBottom, so Log out sat under the tab bar (run 48341685883 #5). */}
+      <View style={{ height: TAB_BAR_BASE_HEIGHT + insets.bottom + 48 }} />
     </Screen>
   );
 }

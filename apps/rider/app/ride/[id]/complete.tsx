@@ -283,7 +283,7 @@ export default function TripCompleteScreen() {
     }
 
     const fee = n(fareBreakdown?.platformFeePesewas);
-    if (fee) rows.push({ label: 'Service fee', value: formatGhs(fee) });
+    if (fee) rows.push({ label: 'Booking fee', value: formatGhs(fee) });
 
     const discount = n(fareBreakdown?.discount);
     if (discount) rows.push({ label: 'Discount', value: `− ${formatGhs(discount)}`, accent: true });
@@ -471,7 +471,7 @@ export default function TripCompleteScreen() {
           : null,
       (fareBreakdown?.surcharges ?? 0) > 0 ? `Surcharges   ${money(fareBreakdown?.surcharges)}` : null,
       (fareBreakdown?.platformFeePesewas ?? 0) > 0
-        ? `Service fee  ${money(fareBreakdown?.platformFeePesewas)}`
+        ? `Booking fee  ${money(fareBreakdown?.platformFeePesewas)}`
         : null,
       (fareBreakdown?.discount ?? 0) > 0 ? `Discount    -${money(fareBreakdown?.discount)}` : null,
       (fareBreakdown?.tip ?? 0) > 0 ? `Tip          ${money(fareBreakdown?.tip)}` : null,

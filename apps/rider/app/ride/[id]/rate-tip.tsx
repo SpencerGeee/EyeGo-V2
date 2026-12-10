@@ -225,16 +225,18 @@ export default function RateTipScreen() {
     onSuccess: (res) => {
       if (finalTipPesewas > 0 && res?.tipSettled) {
         // Already settled (no prompt to wait for): say it landed.
-        notify('Tip sent', `${formatGhs(finalTipPesewas)} is on its way to your driver. Thank you!`, { tone: 'success', duration: 7000 });
+        notify('Tip sent', `${formatGhs(finalTipPesewas)} is on its way to your driver. Thank you!`, { tone: 'success', duration: 12000 });
       } else if (finalTipPesewas > 0) {
         // A tip is a MoMo charge: nothing moves until the rider approves the
         // prompt, so say so instead of leaving silently.
-        notify('Approve the prompt on your phone', `Your ${formatGhs(finalTipPesewas)} tip is sent once you approve it.`, {
+        // 12 s, not 7: this is the only confirmation the rider gets after the
+        // screen closes (run 48341685883 #13).
+        notify('Thanks! Approve the prompt on your phone', `Your rating is in. Your ${formatGhs(finalTipPesewas)} tip is sent once you approve it.`, {
           tone: 'info',
-          duration: 7000,
+          duration: 12000,
         });
       } else {
-        notify('Thanks for rating', 'Your feedback helps keep every ride great.', { tone: 'success' });
+        notify('Thanks for rating', 'Your feedback helps keep every ride great.', { tone: 'success', duration: 6000 });
       }
       clearRideState();
       // Refresh trips (Past tab) and profile trip count
@@ -456,14 +458,17 @@ export default function RateTipScreen() {
               </View>
             </View>
 
-            {/* Where the money comes from, before it moves (run 47116823743 #8). */}
-            {finalTipPesewas > 0 && (
-              <Text style={[styles.tipBadgeText, { marginBottom: spacing.sm }]} accessibilityLiveRegion="polite">
-                {user?.phone
+            {/* Where the money comes from, before it moves (run 47116823743 #8).
+                Always rendered, two lines reserved: inserting it on the first tip
+                tap pushed the chips and compliments down 46 pt under the finger
+                (run 48341685883 #12). */}
+            <Text numberOfLines={2} style={[styles.tipBadgeText, { marginBottom: spacing.sm, minHeight: 32 }]} accessibilityLiveRegion="polite">
+              {!user?.phone
+                ? 'Add a mobile money number in Payment to send a tip.'
+                : finalTipPesewas > 0
                   ? `Charged by mobile money to ${String(user.phone).replace(/\d(?=\d{3})/g, '•')}. You approve it on your phone.`
-                  : 'Add a mobile money number in Payment to send a tip.'}
-              </Text>
-            )}
+                  : 'Tips are paid by mobile money. You approve it on your phone.'}
+            </Text>
             <View style={styles.tipGrid}>
               {TIP_OPTIONS.map((opt, i) => {
                 const isSelected = selectedTipIndex === i;

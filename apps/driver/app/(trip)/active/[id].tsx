@@ -1120,6 +1120,9 @@ export default function ActiveTripScreen() {
 
   // ─── Loading skeleton ────────────────────────────────────────────────────
 
+  // Above the loading return: hooks run in the same order every render.
+  const [actionBarHeight, setActionBarHeight] = useState(140 + insets.bottom);
+
   if (isLoading || !trip) {
     return (
       <View style={styles.safe}>
@@ -1651,7 +1654,9 @@ export default function ActiveTripScreen() {
   /** Room kept under the sheet's content for the pinned action bar. */
   // 96 left "Manage trip" under the slider (run 47464816272 #14): the bar is
   // padding + 64 pt slider + safe area, and the sheet needs to scroll past it.
-  const actionBarSpace = statusInfo.next ? 140 + insets.bottom : 0;
+  // Measured, not guessed: a fixed 140 left Navigate / Chat labels under the
+  // slider on the expanded sheet (run 48341685883 #15).
+  const actionBarSpace = statusInfo.next ? actionBarHeight : 0;
 
   return (
     /**
@@ -1851,7 +1856,13 @@ export default function ActiveTripScreen() {
         on a bad road taps itself.
       */}
       {statusInfo.next ? (
-        <View style={[styles.actionBar, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+        <View
+          style={[styles.actionBar, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}
+          onLayout={(e) => {
+            const h = Math.ceil(e.nativeEvent.layout.height);
+            if (Math.abs(h - actionBarHeight) > 1) setActionBarHeight(h);
+          }}
+        >
           <SwipeToConfirm
             label={
               startsTheRide && pendingBoarders.length > 0

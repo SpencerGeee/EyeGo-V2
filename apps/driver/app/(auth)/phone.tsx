@@ -7,6 +7,7 @@ import { useMutation } from '@tanstack/react-query';
 import { driverAuthApi } from '@eyego/api';
 import { ghanaLocalDigits, describeError } from '@eyego/utils';
 import { fonts, fontSizes, spacing, radii, springs } from '@eyego/config';
+import { Ionicons } from '@expo/vector-icons';
 import { Text, Button } from '@eyego/ui';
 import { useColors, type DriverColors } from '../../utils/useColors';
 
@@ -101,12 +102,13 @@ export default function DriverPhoneScreen() {
               <TextInput maxFontSizeMultiplier={1.4}
                 ref={inputRef}
                 style={styles.phoneInput}
-                value={phone}
+                // Grouped like the rider app's field: '24 000 0001' (run 48341685883 #4).
+                value={[phone.slice(0, 2), phone.slice(2, 5), phone.slice(5)].filter(Boolean).join(' ')}
                 onChangeText={(t) => setPhone(ghanaLocalDigits(t))}
                 keyboardType="number-pad"
                 textContentType="telephoneNumber"
                 autoComplete="tel"
-                placeholder="24X XXX XXXX"
+                placeholder="24 XXX XXXX"
                 placeholderTextColor={colors.onSurfaceVariant}
                 returnKeyType="done"
                 onSubmitEditing={() => isValid && !sendOtp.isPending && sendOtp.mutate()}
@@ -114,6 +116,7 @@ export default function DriverPhoneScreen() {
                 selectionColor={colors.primary}
                 accessibilityLabel="Phone number"
               />
+              {isValid ? <Ionicons name="checkmark-circle" size={20} color={colors.primary} style={{ marginRight: spacing.base }} /> : null}
             </Pressable>
           </MotiView>
 

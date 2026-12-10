@@ -195,6 +195,9 @@ export function AwayOutcomesSheet() {
     let foregroundSince = Date.now();
     const run = async () => {
       if (busy.current || Date.now() - lastRun.current < MIN_GAP_MS) return;
+      // Before the profile loads the key is `…:anon`, and what it marks seen
+      // is lost to the real account's key.
+      if (!useDriverStore.getState().driver?.id) return;
       busy.current = true;
       lastRun.current = Date.now();
       try {
@@ -224,7 +227,17 @@ export function AwayOutcomesSheet() {
         void saveSeen({ liveFrom: foregroundSince, liveTo: Date.now() });
       }
     });
-    return () => sub.remove();
+    // The live window is also written while the app is in front, not only on
+    // background: an app killed in the foreground never wrote it, so a tip the
+    // driver watched arrive was re-shown as news after relaunch (run 48341685883 #20).
+    const alive = setInterval(() => {
+      if (AppState.currentState === 'active') void saveSeen({ liveFrom: foregroundSince, liveTo: Date.now() });
+    }, 60_000);
+    // A profile that loads after mount still gets its first check.
+    const unsubDriver = useDriverStore.subscribe((st, prev) => {
+      if (st.driver?.id && st.driver.id !== prev.driver?.id) { lastRun.current = 0; void run(); }
+    });
+    return () => { sub.remove(); clearInterval(alive); unsubDriver(); };
   }, []);
 
   /*

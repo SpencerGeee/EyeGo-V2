@@ -669,6 +669,9 @@ function SuggestedTripCard({
   );
 }
 
+/** Set once the cold-start auto-resume has run; module scope = once per app launch. */
+let resumedLiveTripThisLaunch = false;
+
 export default function HomeScreen() {
   const colors = useColors();
   const platformConfig = usePlatformConfig();
@@ -699,6 +702,14 @@ export default function HomeScreen() {
     queryFn: () => (bookingsApi as any).getActive?.() ?? Promise.resolve([]),
     staleTime: 30_000,
   });
+  // Home is a tab and never remounts, so a ride that ended elsewhere left its
+  // cached booking here: a "DRIVER ASSIGNED" card hours after the receipt, and
+  // tapping it opened Where to (run 48341685883 #18). Re-ask on every focus.
+  useFocusEffect(
+    useCallback(() => {
+      void queryClient.invalidateQueries({ queryKey: ['bookings', 'active'] });
+    }, [queryClient]),
+  );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -798,6 +809,17 @@ export default function HomeScreen() {
     !TERMINAL_TRIP.includes(String(activeBookingRaw.trip?.status ?? '').toUpperCase())
       ? activeBookingRaw
       : null;
+  // A cold start with a ride under way opens the ride, once per launch. After an
+  // iOS kill the rider landed on Home with only a card (run 48341685883 #7); a
+  // rider who later goes Home on purpose stays there.
+  // Only the FIRST answer counts: a ride booked later in this launch is already
+  // on screen, and pushing the trip again would stack a second copy.
+  useEffect(() => {
+    if (resumedLiveTripThisLaunch || activeBookings === undefined) return;
+    resumedLiveTripThisLaunch = true;
+    if (activeBooking) goDeeper('/trip?stage=assigned' as any);
+  }, [activeBookings, activeBooking]);
+
   // The booking's `trip.status` is a fetch-time copy; the trip channel is live.
   // The card read "DRIVER ASSIGNED" through a whole ride (run 47116823743 #12).
   const liveSnapshot = useTripStore((s) => s.snapshot);

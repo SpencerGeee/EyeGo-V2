@@ -8,6 +8,7 @@ import {
   Alert,
   Platform,
   AppState,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { hasCoords } from '@eyego/utils';
@@ -40,6 +41,8 @@ export default function SOSScreen() {
   // the first config fetch answers.
   const { emergencyNumber } = usePlatformConfig();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  // 667 pt = iPhone SE / 8. Below ~700 pt the stacked emergency bar hides the list.
+  const compactBar = useWindowDimensions().height < 700;
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuthStore();
@@ -606,9 +609,15 @@ export default function SOSScreen() {
           <Ionicons name="warning" size={16} color={colors.statusError} />
           <Text style={styles.emergencyHeadingText}>In an emergency</Text>
         </View>
-        <Text style={styles.emergencyHint}>
-          Contact authorities directly. Your location will be shared with EyeGo safety.
-        </Text>
+        {/* Short phones (375x667) drop the hint and put both buttons on one row:
+            the stacked bar took ~40% of the screen and hid RideCheck and
+            Trusted contacts for a third run (48341685883 #8). */}
+        {!compactBar && (
+          <Text style={styles.emergencyHint}>
+            Contact authorities directly. Your location will be shared with EyeGo safety.
+          </Text>
+        )}
+        <View style={compactBar ? styles.emergencyRow : undefined}>
 
         {/*
           THE DEDICATED ALERT BUTTON.
@@ -641,6 +650,7 @@ export default function SOSScreen() {
           accessibilityLabel="Send an SOS alert to EyeGo safety"
           style={({ pressed }) => [
             styles.sosButton,
+            compactBar && styles.emergencyRowButton,
             (loading || alertSent) && { opacity: 0.6 },
             pressed && { transform: [{ scale: 0.98 }] },
           ]}
@@ -658,7 +668,7 @@ export default function SOSScreen() {
         <Pressable
           onPress={confirmEmergencyCall}
           disabled={loading}
-          style={({ pressed }) => [styles.emergencyButton, pressed && { transform: [{ scale: 0.98 }] }]}
+          style={({ pressed }) => [styles.emergencyButton, compactBar && styles.emergencyRowButton, pressed && { transform: [{ scale: 0.98 }] }]}
           accessibilityRole="button"
           accessibilityLabel={`Call the emergency services on ${emergencyNumber}`}
         >
@@ -669,6 +679,7 @@ export default function SOSScreen() {
             {alertSent ? `Call ${emergencyNumber}` : 'Emergency call'}
           </Text>
         </Pressable>
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -928,6 +939,8 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     paddingTop: spacing.lg,
     paddingBottom: spacing['2xl'],
   },
+  emergencyRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.base },
+  emergencyRowButton: { flex: 1, marginBottom: 0, paddingHorizontal: spacing.sm },
   emergencyHeading: {
     flexDirection: 'row',
     alignItems: 'center',

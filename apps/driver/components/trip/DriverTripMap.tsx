@@ -310,15 +310,17 @@ export function DriverTripMapImpl({
 
         {shape && (
           <MapboxGL.ShapeSource id="driver-route" shape={shape}>
-            {/* Inferred before the trip starts, committed once it has: thin,
-                dim and dashed while the rider is not yet aboard; solid and
-                full weight the moment the ride is under way. */}
+            {/* The road to the pickup is the driver's own route, so a real road
+                draws solid and full weight on both legs. It was dim (0.5) and
+                dashed until boarding, and read as "no route" on a dark map at
+                zoom 18 (run 48341685883 #3). Dashed is kept for the straight-line
+                placeholder, which is not a road to follow. */}
             <MapboxGL.LineLayer
               id="driver-route-casing"
               style={{
                 lineColor: ROUTE_CASING,
-                lineWidth: carrying ? 11 : 8,
-                lineOpacity: carrying ? 0.95 : 0.5,
+                lineWidth: isRoad ? 11 : 8,
+                lineOpacity: isRoad ? 0.95 : 0.5,
                 lineCap: 'round',
                 lineJoin: 'round',
               }}
@@ -327,11 +329,11 @@ export function DriverTripMapImpl({
               id="driver-route-core"
               style={{
                 lineColor: ROUTE_CORE,
-                lineWidth: carrying ? 6 : 4,
-                lineOpacity: carrying ? 1 : 0.55,
+                lineWidth: isRoad ? 6 : 4,
+                lineOpacity: isRoad ? 1 : 0.55,
                 lineCap: 'round',
                 lineJoin: 'round',
-                ...(isRoad && carrying ? null : { lineDasharray: [1.6, 1.4] }),
+                ...(isRoad ? null : { lineDasharray: [1.6, 1.4] }),
               }}
               aboveLayerID="driver-route-casing"
             />
