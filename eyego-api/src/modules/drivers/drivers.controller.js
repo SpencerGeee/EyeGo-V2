@@ -531,7 +531,7 @@ const emergencyAlert = async (req, res) => {
 
       const driver = await prisma.driver.findUnique({
         where: { id: driverId },
-        select: { name: true, emergencyContact: true },
+        select: { name: true, phone: true, emergencyContact: true },
       });
 
       const trip = await prisma.trip.findFirst({
@@ -556,7 +556,8 @@ const emergencyAlert = async (req, res) => {
             ticketId: ticket.id,
             senderId: driverId,
             senderRole: 'DRIVER',
-            text: `EMERGENCY triggered by driver ${driverId} on trip ${tripId}.\nLocation: ${lat}, ${lng}\nTime: ${timestamp || new Date().toISOString()}`,
+            // Readable by the person on call: who, which trip, where (run 48448317364).
+            text: `SOS from driver ${driver?.name || 'unknown'}${driver?.phone ? ` (${driver.phone})` : ''} on trip ${tripId.slice(0, 8)}.\nLocation: ${require('../../utils/geo-links').describeLocation({ lat, lng })}\nTime: ${timestamp || new Date().toISOString()}`,
           },
         }).catch(() => {});
       }
