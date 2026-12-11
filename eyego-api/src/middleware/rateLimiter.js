@@ -171,7 +171,24 @@ const publicShareLimiter = rateLimit({
   message: { success: false, code: 'RATE_LIMITED', message: 'Too many requests. Please slow down.' },
 });
 
+/**
+ * Walk-up bus codes are 4 characters: small enough to walk from a script. Only
+ * WRONG guesses count (404s), and this one is live in dev too, because the
+ * lockout is the behaviour under test (run 48542700642 #29).
+ */
+const walkUpCodeLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 5,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: makeStore('walk-up-code'),
+  message: { success: false, code: 'RATE_LIMITED', message: 'Too many wrong codes. Wait 10 minutes, or ask the driver to read the code out.' },
+  keyGenerator: (req) => req.user?.userId || req.ip,
+});
+
 module.exports = {
+  walkUpCodeLimiter,
   whoIsAsking,
   defaultLimiter,
   authLimiter,

@@ -119,10 +119,17 @@ function TripItem({ booking, colors, styles }: { booking: any; colors: Colors; s
   const departureTime = booking.trip?.completedAt ?? booking.trip?.departureTime ?? booking.departureTime ?? booking.createdAt;
   // A request nobody took was never charged; its quoted fare read like a payment
   // (run 46960622790 #8).
+  // A cancelled ride shows what it actually cost: the fee, or nothing. The full
+  // fare read like a payment for a ride that never happened (run 48542700642 #11).
+  const cancelFee = (booking as any).cancellationFeePesewas as number | null | undefined;
   const fare =
     booking.status === 'EXPIRED' || booking.status === 'NO_DRIVERS_FOUND'
       ? 'Not charged'
-      : booking.fareAmountPesewas ?? booking.totalFare;
+      : booking.status === 'CANCELLED'
+        ? cancelFee && cancelFee > 0
+          ? cancelFee
+          : 'Not charged'
+        : booking.fareAmountPesewas ?? booking.totalFare;
 
   // MORPH FIX: the source id was keyed on the BOOKING id while /ride/[id]'s
   // MorphTarget is keyed on the TRIP id (`ride-card-${id}`, and `id` there is

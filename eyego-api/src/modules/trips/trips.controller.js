@@ -290,17 +290,19 @@ const markSafe = async (req, res) => {
   });
   if (!sos) throw new NotFoundError('There is no open SOS alert on this trip.');
   const ticket = await prisma.supportTicket.findFirst({
-    where: { userId, priority: 'URGENT', subject: { contains: tripId.slice(0, 8) }, status: { not: 'CLOSED' } },
+    // A driver's SOS ticket is filed under a ticket user with `driverId` set.
+    where: { OR: [{ userId }, { driverId: userId }], priority: 'URGENT', subject: { contains: tripId.slice(0, 8) }, status: { not: 'CLOSED' } },
     orderBy: { createdAt: 'desc' },
     select: { id: true },
   });
   const at = new Date().toISOString();
+  const isDriver = req.user.role === 'DRIVER' || req.baseUrl?.includes('/driver');
   if (ticket) {
     await prisma.ticketMessage.create({
-      data: { ticketId: ticket.id, senderId: userId, senderRole: 'USER', text: `Rider marked themselves safe at ${at}.` },
+      data: { ticketId: ticket.id, senderId: userId, senderRole: isDriver ? 'DRIVER' : 'USER', text: `${isDriver ? 'Driver' : 'Rider'} marked themselves safe at ${at}.` },
     });
   }
-  logger.warn('SOS rider marked safe', { tripId, userId, sosId: sos.id });
+  logger.warn('SOS marked safe', { tripId, userId, sosId: sos.id });
   ok(res, { sosId: sos.id, markedSafeAt: at }, 'Thanks. Our safety team will still check in with you.');
 };
 

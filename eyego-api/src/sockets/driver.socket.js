@@ -361,6 +361,26 @@ module.exports = function registerDriverSocket(io, driverNamespace) {
         return;
       }
 
+      /**
+       * A jump no vehicle can make (run 48542700642 #23: Accra → Kumasi, 200 km
+       * in seconds, accepted silently). Measured HERE, so a patched client that
+       * stops sending `mocked` is still caught; recorded on the same counters
+       * `goOnline` and the console read. > 2 km at > 250 km/h: a GPS that
+       * re-acquires after a tunnel moves far less than that.
+       */
+      const prevFix = socket._lastJumpFix;
+      socket._lastJumpFix = { lat, lng, at: now };
+      if (prevFix) {
+        const km = haversineMeters(lat, lng, prevFix.lat, prevFix.lng) / 1000;
+        const hours = Math.max(now - prevFix.at, 1000) / 3_600_000;
+        if (km > 2 && km / hours > 250) {
+          logger.warn(`[loc] implausible jump for driver ${driverId}: ${km.toFixed(1)} km in ${Math.round(hours * 3600)} s, flagged as possible mock location`);
+          prisma.driver
+            .update({ where: { id: driverId }, data: { mockLocationAt: new Date(), mockLocationHits: { increment: 1 } } })
+            .catch(() => {});
+        }
+      }
+
       // ── Where the live position actually lives ─────────────────────────
       // Redis is the hot store and is written on EVERY fix; Postgres is the
       // durable one and is written far less often. This used to be one row

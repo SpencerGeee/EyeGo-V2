@@ -572,6 +572,7 @@ const makeStyles = (colors: DriverColors) =>
       letterSpacing: 0.2,
     },
     refreshBtn: {
+      minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 5,

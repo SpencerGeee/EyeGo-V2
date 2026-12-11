@@ -146,7 +146,7 @@ export default function OtpScreen() {
             Resend code in <Text style={[styles.statusText, { color: AUTH_SHEET.text }]}>{countdown}s</Text>
           </Text>
         ) : (
-          <Pressable onPress={() => resendOtp.mutate()} disabled={resendOtp.isPending} accessibilityRole="button" accessibilityLabel="Resend verification code" hitSlop={10}>
+          <Pressable onPress={() => resendOtp.mutate()} disabled={resendOtp.isPending} accessibilityRole="button" accessibilityLabel="Resend verification code" hitSlop={10} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}>
             <Text style={[styles.statusText, { color: colors.primary, fontFamily: fonts.semiBold }]}>
               {resendOtp.isPending ? 'Sending…' : 'Resend code'}
             </Text>

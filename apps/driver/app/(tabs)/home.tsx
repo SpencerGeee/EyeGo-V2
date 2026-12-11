@@ -36,6 +36,10 @@ import { deriveDriverStage, useDriverSurface, type DriverStage } from '../../com
 import { DriverSurfaceMap } from '../../components/surface/DriverSurfaceMap';
 import mapStyles from '@eyego/map-styles';
 import { setDriverWidgetData } from '../../modules/eyego-driver-widget';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+/** Set when the driver goes offline themselves; the auto-resume respects it (#28). */
+const CHOSE_OFFLINE_KEY = 'eyego_driver_chose_offline';
 
 /**
  * How long a dismissed dispatch block stays quiet before it speaks up again.
@@ -507,6 +511,7 @@ export default function HomeScreen() {
     },
     onSuccess: () => {
       setOnline(true);
+      void AsyncStorage.removeItem(CHOSE_OFFLINE_KEY);
       setOnlineError(null);
       qc.invalidateQueries({ queryKey: ['driver'] });
       // DC3: re-fetch active trip state from server when going online
@@ -552,7 +557,12 @@ export default function HomeScreen() {
   useEffect(() => {
     if (resumedShiftRef.current || !onDutyElsewhere || isOnline || goOnline.isPending) return;
     resumedShiftRef.current = true;
-    goOnline.mutate();
+    // ...unless the driver CHOSE offline. Going offline mid-trip flipped
+    // isOnline, this fired, and the app went online again 1 s later; a relaunch
+    // did the same (run 48542700642 #28). Cleared by the next successful go-online.
+    void AsyncStorage.getItem(CHOSE_OFFLINE_KEY).then((v) => {
+      if (v !== '1') goOnline.mutate();
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onDutyElsewhere, isOnline]);
 
@@ -560,6 +570,7 @@ export default function HomeScreen() {
     mutationFn: () => driverApi.goOffline(),
     onSuccess: () => {
       setOnline(false);
+      void AsyncStorage.setItem(CHOSE_OFFLINE_KEY, '1');
       // DC3: only clear stale active trip if no trip is currently in progress
       const currentTripId = useDriverStore.getState().activeTripId;
       if (!currentTripId) {

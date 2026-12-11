@@ -223,6 +223,8 @@ export default function ActiveTripScreen() {
   /** Local mirror of Driver.requestsPaused — see the toggle's note below for
    *  why this is optimistic rather than read back from the server. */
   const [requestsPaused, setRequestsPaused] = useState(false);
+  // Driver SOS live state; see showActiveSos (#22). Up here: hooks before any early return.
+  const [sosActive, setSosActive] = useState(false);
 
   /**
    * "VERIFY MY RIDE" — the driver's side.
@@ -1367,8 +1369,16 @@ export default function ActiveTripScreen() {
       setPinBusy(true);
       await driverApi.riderNoShow(id!, who.bookingId);
       qc.invalidateQueries({ queryKey: ['driver', 'trip', 'active', id] });
-    } catch {
-      /* see above */
+    } catch (err: any) {
+      // Too early is not bookkeeping: the seat is NOT released, so say why and
+      // stop the run (run 48542700642 #14). Anything else: see above.
+      if (err?.response?.data?.code === 'NO_SHOW_TOO_EARLY' || err?.response?.status === 409) {
+        setPinBusy(false);
+        setBoardingRun(null);
+        setPinPrompt(null);
+        notify('Not yet', err?.response?.data?.message ?? 'Give the passenger a little longer.');
+        return;
+      }
     } finally {
       setPinBusy(false);
     }
@@ -1647,8 +1657,34 @@ export default function ActiveTripScreen() {
     }
   };
 
-  const confirmSos = () =>
+  /**
+   * The driver's SOS has a live state and a way down, like the rider's
+   * (run 48542700642 #22): tapping SOS again shows it instead of a second alert.
+   */
+  const showActiveSos = () =>
     Alert.alert(
+      'SOS active',
+      `EyeGo safety has this trip and your location and will call you. In immediate danger, call ${emergencyNumber}.`,
+      [
+        { text: 'Close', style: 'cancel' },
+        {
+          text: "I'm safe now",
+          onPress: async () => {
+            try {
+              await driverApi.emergencySafe(id);
+              setSosActive(false);
+              notify('Marked safe', 'Thanks. Our safety team will still check in with you.', { tone: 'success' });
+            } catch (err: any) {
+              notify("Couldn't reach the safety team", err?.response?.data?.message ?? 'Please try again, or call them.');
+            }
+          },
+        },
+        { text: `Call ${emergencyNumber}`, style: 'destructive', onPress: () => void callNumber(emergencyNumber, { label: 'the emergency services' }) },
+      ],
+    );
+
+  const confirmSos = () =>
+    sosActive ? showActiveSos() : Alert.alert(
       'Emergency SOS',
       `EyeGo safety gets this trip and your location. In immediate danger, call ${emergencyNumber} too.`,
       [
@@ -1656,6 +1692,7 @@ export default function ActiveTripScreen() {
         {
           text: 'Alert EyeGo safety',
           onPress: async () => {
+            setSosActive(true);
             const sent = await sendSafetyAlert();
             notify(
               sent ? 'EyeGo safety alerted' : 'Alert queued',
@@ -1670,6 +1707,7 @@ export default function ActiveTripScreen() {
           text: `Alert and call ${emergencyNumber}`,
           style: 'destructive',
           onPress: () => {
+            setSosActive(true);
             void sendSafetyAlert();
             void callNumber(emergencyNumber, { label: 'the emergency services' });
           },
@@ -1757,10 +1795,10 @@ export default function ActiveTripScreen() {
           style={styles.sosBtn}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="Emergency SOS"
+          accessibilityLabel={sosActive ? 'SOS active. Open to mark yourself safe' : 'Emergency SOS'}
           onPress={confirmSos}
         >
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.sosBtnText}>SOS</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.sosBtnText}>{sosActive ? 'SOS on' : 'SOS'}</Text>
         </Pressable>
       </View>
 
@@ -1848,7 +1886,8 @@ export default function ActiveTripScreen() {
 
         {/* ── ENDING THE TRIP BADLY. Last, quiet, and each behind a confirm. ── */}
         <View style={styles.endRow}>
-          <Pressable
+          {/* Only at the pickup: nobody can fail to show where the driver has not been (#18). */}
+          {trip.status === 'ARRIVED_AT_PICKUP' ? <Pressable
             style={styles.endBtn}
             accessibilityRole="button"
             accessibilityLabel="Mark this trip as a no-show"
@@ -1864,7 +1903,7 @@ export default function ActiveTripScreen() {
             }
           >
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.endBtnText, { color: colors.onSurfaceVariant }]}>No-show</Text>
-          </Pressable>
+          </Pressable> : null}
           <Pressable
             style={styles.endBtn}
             onPress={handleCancel}
@@ -2334,8 +2373,9 @@ const makeStyles = (colors: DriverColors) =>
     sosBtn: {
       backgroundColor: '#EF4444',
       borderRadius: radii.md,
-      width: 44,
-      height: 38,
+      minWidth: 44,
+      height: 44,
+      paddingHorizontal: 6,
       alignItems: 'center',
       justifyContent: 'center',
     },

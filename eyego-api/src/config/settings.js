@@ -351,7 +351,7 @@ const REGISTRY = [
   },
   {
     key: 'DISPATCH_DECLINE_COOLDOWN_SECONDS', group: 'dispatch', type: TYPES.INT,
-    label: 'Missed-offer cooldown', envDefault: 90, unit: 'seconds',
+    label: 'Missed-offer cooldown', envDefault: 45, unit: 'seconds',
     help: 'A driver who lets an offer lapse is not offered the SAME trip again for this long (a deliberate Pass is permanent). It was read but never registered, so it resolved to NaN and the cooldown never applied — a driver who missed an offer was handed it straight back.',
     min: 0, max: 1800,
   },

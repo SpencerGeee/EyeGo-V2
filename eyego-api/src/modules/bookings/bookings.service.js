@@ -1803,6 +1803,25 @@ async function tipDriver(userId, bookingId, { amountPesewas, phone }) {
   }
 }
 
+/**
+ * The rider's open dispute on this trip, if any: a filed report had no status
+ * anywhere and the form opened blank again (run 48542700642 #25). Same either-id
+ * lookup as submitDispute.
+ */
+async function getOpenDispute(userId, bookingId) {
+  const booking = await prisma.booking.findFirst({
+    where: { OR: [{ id: bookingId }, { tripId: bookingId, userId }] },
+    select: { tripId: true, userId: true },
+    orderBy: { createdAt: 'desc' },
+  });
+  if (!booking || booking.userId !== userId) return null;
+  return prisma.supportTicket.findFirst({
+    where: { userId, tripId: booking.tripId, category: { in: ['TRIP', 'SAFETY'] }, status: { notIn: ['CLOSED', 'RESOLVED'] } },
+    select: { id: true, status: true, subject: true, createdAt: true },
+    orderBy: { createdAt: 'desc' },
+  });
+}
+
 async function submitDispute(userId, bookingId, { type, description }) {
   type = String(type ?? '').trim().slice(0, 60) || 'Other';
   description = typeof description === 'string' ? description.trim().slice(0, 2000) : '';
@@ -2066,7 +2085,7 @@ async function joinGroup(shareToken) {
   return { tripId: group.tripId, trip: group.trip };
 }
 
-module.exports = {
+module.exports = { getOpenDispute,
   previewSeatFare,
   routeLineForTrip,
   priceSeat, bookSeat, walkUpBook, resolveWalkUp, normalizePaymentMethod, createRideGroup, generateInvite, regenerateInvite, getGroup, joinGroup, cancelBooking, getUserBookings, getBooking, rateBooking, getMyRating, applyPromoCode, getActiveBooking, tipDriver, submitDispute, reportLostItem, recomputeBookingAddons, getTripFareForRider, cargoSurchargeFor };

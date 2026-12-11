@@ -67,7 +67,7 @@ export default function PhoneScreen() {
       <View style={styles.grabber} />
       <BlurWordText text="Welcome to EyeGo" textKey="phone-title" style={[styles.title, { color: AUTH_SHEET.text }]} containerStyle={styles.left} />
       <Animated.View entering={FadeIn.duration(300).delay(180)}>
-        <Text style={[styles.subtitle, { color: AUTH_SHEET.textDim }]}>Sign in or create your account with your phone number.</Text>
+        <Text style={[styles.subtitle, { color: AUTH_SHEET.textDim }]}>Sign in or create your account with your phone number. No password needed.</Text>
       </Animated.View>
 
       <Animated.View entering={FadeInDown.duration(320).delay(240)}>
@@ -124,11 +124,6 @@ export default function PhoneScreen() {
         />
       </Animated.View>
 
-      <Animated.View entering={FadeIn.duration(300).delay(360)}>
-        <Text style={[styles.foot, { color: AUTH_SHEET.textDim }]}>
-          New to EyeGo? The code creates your account — no password to remember.
-        </Text>
-      </Animated.View>
     </ScrollView>
   );
 }
@@ -156,5 +151,4 @@ const styles = StyleSheet.create({
   input: { flex: 1, paddingHorizontal: spacing.base, fontFamily: fonts.medium, fontSize: fontSizes.titleSmall, letterSpacing: 0.5, padding: 0 },
   errorRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.sm },
   error: { fontFamily: fonts.regular, fontSize: 12.5, flex: 1 },
-  foot: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 18, textAlign: 'center', marginTop: spacing.lg },
 });

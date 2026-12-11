@@ -402,6 +402,8 @@ export function TripStatusListener() {
             ? 'No drivers available right now'
             : data.status === 'EXPIRED'
               ? 'Ride request expired'
+              : p.reason === 'RIDER_NO_SHOW'
+                ? 'Your driver marked you as a no-show'
               : byDriver
                 ? prepaid
                   ? 'Your driver cancelled — you have been refunded in full'
@@ -432,6 +434,8 @@ export function TripStatusListener() {
             ? 'NO_DRIVERS'
             : data.status === 'EXPIRED'
               ? 'EXPIRED'
+              : p.reason === 'RIDER_NO_SHOW'
+                ? 'RIDER_NO_SHOW'
               : data.status === 'NO_SHOW' || p.reason === 'DRIVER_NO_SHOW'
                 ? 'DRIVER_NO_SHOW'
                 : byDriver
@@ -500,6 +504,8 @@ export function TripStatusListener() {
       } else if (data.status === 'COMPLETED') {
         endTripLiveNotification();
         endTripLiveActivity('COMPLETED');
+        // The finished journey's pickup must not seed the next one (#5).
+        useRideStore.setState({ origin: null, destination: null });
         // Refresh all relevant query caches
         queryClient.invalidateQueries({ queryKey: queryKeys.bookings.myHistory() });
         queryClient.invalidateQueries({ queryKey: ['bookings', 'completed', 'count'] });

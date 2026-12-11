@@ -146,6 +146,11 @@ async function createQuote({
   if (![pickupLat, pickupLng, dropoffLat, dropoffLng].every(Number.isFinite)) {
     throw new AppError('Pickup and dropoff coordinates are required', 400, 'MISSING_COORDS');
   }
+  // Destination = pickup priced a 0.1 km ride at the minimum fare and let it be
+  // requested (run 48542700642 #12). Every booking path is quoted here first.
+  if (haversineMeters(pickupLat, pickupLng, dropoffLat, dropoffLng) < 200) {
+    throw new AppError('Your destination is too close to your pickup. Choose somewhere further away.', 422, 'TOO_CLOSE');
+  }
 
   // BUGFIX ("couldn't send request — could not measure the route for this
   // trip", on every single on-demand request). `roadDistanceKm` resolves to an

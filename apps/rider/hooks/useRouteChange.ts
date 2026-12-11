@@ -3,7 +3,8 @@ import { Alert } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import * as Location from 'expo-location';
 import { ridesApi } from '@eyego/api';
-import { formatGhs } from '@eyego/utils';
+import { formatGhs, placeLabel } from '@eyego/utils';
+import { reverseGeocode } from '../utils/geocoding';
 import { goDeeper, notify } from '@eyego/ui';
 import { consumePickedPlace } from '../utils/placePickerResult';
 import { expectTripSurfaceReturn } from '../utils/tripSurfaceReturn';
@@ -103,7 +104,12 @@ export function useRouteChange(tripId: string | null | undefined) {
       notify("Couldn't find where you are", 'Ask your driver to end the trip here.');
       return;
     }
-    await apply('destination', { lat: pos.coords.latitude, lng: pos.coords.longitude, address: 'Here (ending early)' });
+    // A real street on the receipt and the driver's summary, not a literal
+    // "Here (ending early)" (run 48542700642 #24).
+    const { latitude, longitude } = pos.coords;
+    const hit = await reverseGeocode(latitude, longitude).catch(() => null);
+    const address = (hit && (placeLabel(hit.name, hit.fullAddress) ?? hit.fullAddress ?? hit.name)) || 'Where you got out';
+    await apply('destination', { lat: latitude, lng: longitude, address });
   }, [apply]);
 
   return { changeDestination: () => start('destination'), addStop: () => start('stop'), endHere };

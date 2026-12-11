@@ -595,6 +595,10 @@ export default function TripScreen() {
     // receipt screen.
     unwatch();
     if (tripStatus === 'COMPLETED') {
+      // The journey is over. Its pickup outlived it: the next booking went out
+      // from the OLD pickup, 7 km from the rider (run 48542700642 #5). With
+      // origin null, Where-to seeds the pickup from GPS again.
+      useRideStore.setState({ origin: null, destination: null });
       const bid = snapshot.booking?.id;
       router.replace(
         `/ride/${snapshot.tripId}/complete${bid ? `?bookingId=${bid}` : ''}` as Href,
@@ -633,13 +637,24 @@ export default function TripScreen() {
       const prepaid =
         ['MOMO', 'CARD', 'WALLET'].includes(String(fare?.paymentMethod ?? '')) &&
         String(fare?.paymentStatus ?? '') === 'PAID';
-      const cancelledBy = String((snapshot as any)?.cancelledBy ?? '');
+      // The snapshot carries `cancellation: { by, reason }` (trip-view.js).
+      // This read a top-level `cancelledBy` that never existed, so every
+      // cancel with a driver attached, the rider's own included, was announced
+      // as "Your driver cancelled" (run 48542700642 #8, #16).
+      const cancellation = (snapshot as any)?.cancellation ?? null;
+      const cancelledBy = String(cancellation?.by ?? (snapshot as any)?.cancelledBy ?? '');
+      const riderNoShow =
+        (snapshot as any)?.booking?.status === 'NO_SHOW' || cancellation?.reason === 'RIDER_NO_SHOW';
       useRideEnded.getState().raise({
         reason:
           tripStatus === 'NO_DRIVERS_FOUND'
             ? 'NO_DRIVERS'
             : tripStatus === 'EXPIRED'
               ? 'EXPIRED'
+              : riderNoShow
+                ? 'RIDER_NO_SHOW'
+              : cancelledBy === 'ADMIN'
+                ? 'CANCELLED_BY_EYEGO'
               : tripStatus === 'NO_SHOW' || cancelledBy === 'DRIVER'
                 ? cancelledBy === 'DRIVER' && tripStatus !== 'NO_SHOW'
                   ? 'DRIVER_CANCELLED'

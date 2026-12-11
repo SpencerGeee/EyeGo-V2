@@ -14,7 +14,8 @@ const CANCEL_REASONS = [
   'Schedule conflict',
   'Vehicle breakdown',
   'Medical emergency',
-  'Passenger no-show after 10 minutes',
+  // No no-show reason: a no-show has its own action at the pickup, with a
+  // grace the server enforces. As a cancel reason it skipped both (#18).
   'Route no longer available',
   'Other',
 ];

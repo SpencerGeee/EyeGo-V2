@@ -71,6 +71,8 @@ export interface SearchingPanelProps {
   attempt?: { attempt: number; total: number };
   /** An offer is out with a specific driver right now. */
   offerPending?: boolean;
+  /** The first driver cancelled and this is the re-search (run 48542700642 #17). */
+  reassigned?: boolean;
   /**
    * Road ETA from the driver currently being asked to the rider's pickup.
    *
@@ -193,6 +195,7 @@ export function SearchingPanel({
   destinationText,
   attempt = { attempt: 0, total: 0 },
   offerPending = false,
+  reassigned = false,
   etaSeconds = null,
   radiusKm = null,
   seats = 1,
@@ -275,6 +278,8 @@ export function SearchingPanel({
      * screen used to describe both the same way — which is how a working
      * search on an empty map came to read as dead.
      */
+    // Said for the whole re-search, not a toast that is gone by the next look.
+    if (reassigned) return 'Your driver had to cancel — finding you another';
     if (waiting) return 'No drivers free yet — still looking';
     if (attempt.total > 0) return `${attempt.total} driver${attempt.total === 1 ? '' : 's'} nearby`;
     /**

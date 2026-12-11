@@ -976,6 +976,18 @@ async function applyRouteChange(userId, tripId, { expectedFarePesewas, ...change
     err.details = { farePesewas: p.fare };
     throw err;
   }
+  /**
+   * Charge EXACTLY what the rider confirmed. Inside the tolerance this wrote
+   * the fresh re-quote instead, so "End the trip here" at GH₵44.72 billed
+   * GH₵45.99 (run 48542700642 #24). The tolerance absorbs drift; it never
+   * lets the price move after the rider has said yes.
+   */
+  if (expected !== p.fare) {
+    const changed = expected - p.current;
+    p.rideChange = p.changed ? Math.round(changed * (p.rideChange / p.changed)) : 0;
+    p.fare = expected;
+    p.changed = changed;
+  }
   const { percentOf, formatGhs } = require('../../utils/money');
   const { commissionRateFor } = require('../trips/fare.calculator');
 
@@ -1716,6 +1728,17 @@ async function driverCancel(driverId, tripId, reason = null) {
   await prisma.dispatchAction
     .create({ data: { driverId, tripId, action: 'CANCELLED' } })
     .catch(() => {});
+
+  // A fresh search window: the re-search expired on the ORIGINAL request's
+  // clock, so a rider dropped at minute 6 got 4 minutes (run 48542700642 #17).
+  // Same dedupeKey = re-armed, not duplicated.
+  await scheduledTasks.enqueue({
+    type: TASK_REQUEST_EXPIRY,
+    dedupeKey: tripId,
+    tripId,
+    runAt: new Date(Date.now() + requestExpirySeconds() * 1000),
+    payload: { tripId },
+  }).catch((err) => logger.warn(`[rides] re-arm expiry after driver cancel failed: ${err?.message ?? err}`));
 
   // The cancelling driver is excluded so they cannot immediately be re-offered
   // the ride they just dropped.

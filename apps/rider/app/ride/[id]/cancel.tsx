@@ -421,12 +421,11 @@ export default function CancelRideScreen() {
                     {cancelFeeData.seatCount > 1
                       ? `This cancels all ${cancelFeeData.seatCount} of your seats. `
                       : ''}
+                    {/* No "Free within 2 minutes" under "you won't be charged":
+                        two rules for one ride, and the second was false past
+                        2 minutes (run 48542700642 #9). The server's answer is the rule. */}
                     {hasFee
                       ? 'Your driver was already on the way, so a share of their trip to you is charged.'
-                      : cancelFeeData.freeCancelSeconds != null
-                      ? `Free within ${Math.round(cancelFeeData.freeCancelSeconds / 60) || 1} minute${cancelFeeData.freeCancelSeconds >= 120 ? 's' : ''} of a driver accepting.`
-                      : cancelFeeData.freeCancelMinutes != null
-                      ? `Free up to ${cancelFeeData.freeCancelMinutes} minutes before departure.`
                       : ''}
                   </Text>
                 ) : null}

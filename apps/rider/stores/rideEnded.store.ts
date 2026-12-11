@@ -94,6 +94,8 @@ export interface RideEndedNotice {
   /** SUPPORT_REPLY: which thread, and the first words of the answer. */
   ticketId?: string | null;
   preview?: string | null;
+  /** SUPPORT_REPLY: who wrote it (DRIVER on a lost item). */
+  from?: string | null;
   /** Set when raised, so a notice cannot outlive the session that made it. */
   atMs: number;
   /** Which ride (trip or scheduled intent) this is about — the digest's grouping key. */
@@ -147,8 +149,22 @@ function captureJourney(): RideEndedJourney | null {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { useRideStore } = require('./ride.store');
     const s = useRideStore.getState();
-    if (!s?.origin || !s?.destination) return null;
-    return { origin: s.origin, destination: s.destination, seatCount: s.requestSeatCount || 1 };
+    if (s?.origin && s?.destination) {
+      return { origin: s.origin, destination: s.destination, seatCount: s.requestSeatCount || 1 };
+    }
+    // The ride store is often already cleared by the time the ending is learned;
+    // the trip's own snapshot still has both ends, so "Find another driver"
+    // re-requests instead of opening an empty search (run 48542700642 #19).
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const snap = require('./trip.store').useTripStore.getState().snapshot as any;
+    const end = (p: any) =>
+      p && Number.isFinite(p.lat) && Number.isFinite(p.lng)
+        ? { latitude: p.lat, longitude: p.lng, address: p.address ?? 'Pinned location' }
+        : null;
+    const origin = end(snap?.pickup);
+    const destination = end(snap?.dropoff);
+    if (!origin || !destination) return null;
+    return { origin, destination, seatCount: snap?.booking?.seats ?? snap?.fare?.seatCount ?? 1 };
   } catch {
     return null;
   }

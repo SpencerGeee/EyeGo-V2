@@ -816,7 +816,20 @@ async function getAllTrips(driverId) {
   // Compute farePerSeatPesewas using the same estimateFare formula the rider home screen uses.
   // Scrubbed like the detail endpoints: with masked calling on, the list was
   // still handing the driver a guest's real number.
-  return trips.map((t) => attachGroupSummary(attachFarePerSeat(scrubBookingSecrets(t))));
+  // `reportedAt` here too: the Trips tab reads THIS list, and only the history
+  // endpoint carried it, so "Report passenger" never became "Reported"
+  // (run 48542700642 #25).
+  const reports = ended.length
+    ? await prisma.tripReport.findMany({
+        where: { driverId, tripId: { in: ended.map((t) => t.id) } },
+        select: { tripId: true, createdAt: true },
+      })
+    : [];
+  const reportedAt = new Map(reports.map((r) => [r.tripId, r.createdAt]));
+  return trips.map((t) => ({
+    ...attachGroupSummary(attachFarePerSeat(scrubBookingSecrets(t))),
+    reportedAt: reportedAt.get(t.id) ?? null,
+  }));
 }
 
 async function devActivate(driverId) {

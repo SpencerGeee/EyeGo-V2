@@ -175,7 +175,7 @@ export const useTripFlow = create<TripFlowState>((set, get) => ({
   setPickupCoord: (pickupCoord) => set({ pickupCoord }),
 
   seed: ({ stage = 'search', tier, type, morphId, bookingId }) =>
-    set({
+    set((cur) => ({
       stage, stack: [stage], tier, type, morphId, bookingId,
       searchPlace: null,
       // Dispatch state belongs to one request attempt — carrying it into a new
@@ -191,9 +191,11 @@ export const useTripFlow = create<TripFlowState>((set, get) => ({
       // a resumed trip pinned to a search sheet it never asked for.
       pinnedToSearch: false,
       hasLiveRideElsewhere: false,
-      requestIntent: false,
+      // An intent armed for THIS request surface (RideEndedSheet's rebook)
+      // survives the seed; any other seed disarms it.
+      requestIntent: stage === 'request' ? cur.requestIntent : false,
       bookingFor: 'self',
-    }),
+    })),
 
   go: (stage, params) =>
     set((s) => ({

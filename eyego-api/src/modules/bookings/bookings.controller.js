@@ -359,6 +359,10 @@ const submitDispute = async (req, res) => {
   ok(res, { ticket: result }, 'Dispute submitted. We will review it within 24 hours.');
 };
 
+const getOpenDispute = async (req, res) => {
+  ok(res, { ticket: await bookingsService.getOpenDispute(req.user.userId, req.params.bookingId) });
+};
+
 const reportLostItem = async (req, res) => {
   ok(res, await bookingsService.reportLostItem(req.user.userId, req.params.tripId, req.body?.description), 'Your driver has been told');
 };
@@ -387,4 +391,4 @@ module.exports = {
   walkUpBook,
   resolveWalkUp,
   previewSeatFare, bookSeat, createGroup, cancelBooking, getUserBookings, getBooking, rateBooking,
-  getMyRating, applyPromoCode, validatePromoCode, getActiveBooking, getOutcomes, tipDriver, submitDispute, reportLostItem, generateInvite, regenerateInvite, getGroup, joinGroup, updatePickup, updateHeavyCargo };
+  getMyRating, applyPromoCode, validatePromoCode, getActiveBooking, getOutcomes, tipDriver, submitDispute, getOpenDispute, reportLostItem, generateInvite, regenerateInvite, getGroup, joinGroup, updatePickup, updateHeavyCargo };

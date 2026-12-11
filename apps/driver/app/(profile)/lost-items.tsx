@@ -66,7 +66,7 @@ export default function LostItemsScreen() {
             <View style={styles.card}>
               <Text style={styles.description}>“{item.description}”</Text>
               {item.myAnswer ? (
-                <Text variant="bodySmall" color={colors.primary}>You answered: {item.myAnswer}</Text>
+                <Text variant="bodySmall" color={colors.primary}>You told the rider: {item.myAnswer.replace(/^Your driver /, 'you ')}</Text>
               ) : (
                 <>
                   <TextInput

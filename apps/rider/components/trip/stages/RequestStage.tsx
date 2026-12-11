@@ -165,6 +165,13 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
    */
   const [confirmCancel, setConfirmCancel] = useState(false);
   /**
+   * The search can expire with the cancel sheet open: the sheet vanished and
+   * "Schedule this ride" slid under the rider's finger, so their "Cancel
+   * request" tap opened Schedule (run 48542700642 #6). On that switch close the
+   * sheet and hold the new buttons for a beat.
+   */
+  const [endActionsLocked, setEndActionsLocked] = useState(false);
+  /**
    * PEEK, THEN EXPAND ("the card is way too tall and is covering 90% of the
    * screen … make it much smaller and scrollable"). The peek is the status,
    * the price and the three actions; the route, the booking's facts and the
@@ -363,6 +370,13 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
    * An option that leads to "no rides found" is worse than no option.
    */
   const busJourney = status === 'timeout' ? journeyRef.current : null;
+  useEffect(() => {
+    if (status === 'searching' || !confirmCancel) return;
+    setConfirmCancel(false);
+    setEndActionsLocked(true);
+    const t = setTimeout(() => setEndActionsLocked(false), 1500);
+    return () => clearTimeout(t);
+  }, [status, confirmCancel]);
   const { data: busTrips = [] } = useQuery({
     queryKey: [
       'trips', 'group-near',
@@ -1265,7 +1279,8 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
             // The same number the map's search ring is drawn from, so the words
             // and the picture can never disagree. See `searchRing` in TripMap.
             radiusKm={dispatch?.radiusKm ?? null}
-            offerPending={!!dispatchOffer}
+            offerPending={!!dispatchOffer || (offerSecondsLeft ?? 0) > 0}
+            reassigned={snapshot?.status === 'REASSIGNING' || ((snapshot as any)?.redispatchCount ?? 0) > 0}
             // The trip's own tier once it exists; the rider's pick before that.
             tierLabel={getTierTheme(colors, snapshot?.tier ?? useRideStore.getState().rideTier).label}
             // On-demand requests are paid in cash: `requestRide` defaults to it
@@ -1427,7 +1442,7 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
           /* NOBODY FOUND, ANSWERED WHERE IT HAPPENED. The map stays; the
              rider gets the three things worth doing next instead of a bounce
              to Home and a sheet about it. */
-          <View style={styles.endActions}>
+          <View style={[styles.endActions, endActionsLocked && { opacity: 0.5 }]} pointerEvents={endActionsLocked ? 'none' : 'auto'}>
             <Button label={tryAgainLabel} onPress={tryAgain} style={{ width: '100%' }} />
             <BookByPhone />
             {status === 'timeout' && (
@@ -1586,7 +1601,8 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
       waiting={dispatch?.waiting === true}
       etaSeconds={dispatch?.etaSeconds ?? null}
       radiusKm={dispatch?.radiusKm ?? null}
-      offerPending={!!dispatchOffer}
+      offerPending={!!dispatchOffer || (offerSecondsLeft ?? 0) > 0}
+            reassigned={snapshot?.status === 'REASSIGNING' || ((snapshot as any)?.redispatchCount ?? 0) > 0}
       tierLabel={getTierTheme(colors, snapshot?.tier ?? useRideStore.getState().rideTier).label}
       paymentLabel="Cash"
       seats={requestSeatCount}
@@ -1924,6 +1940,8 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   },
   activityBtn: {
     paddingVertical: spacing.md,
+    minHeight: 44,
+    justifyContent: 'center',
     alignSelf: 'center',
   },
 

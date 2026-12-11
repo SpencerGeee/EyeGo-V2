@@ -211,6 +211,9 @@ export default function DispatchOfferSheet() {
    */
   useEffect(() => {
     if (!tripId || !deadlineMs || secondsLeft > 0 || busy || accepted) return;
+    // Say it when it happens; the card just vanishing read as a glitch
+    // (run 48542700642 #2). Only for a hold: a browsed row was never theirs.
+    if (held) notify('You missed a ride request', 'It went to the next driver. Requests you let run out may come back to you.', { tone: 'info', duration: 6000 });
     if (held) clearOffer();
     if (focusedTripId) closeFocused();
     void useDriverTripStore.getState().hydrate();

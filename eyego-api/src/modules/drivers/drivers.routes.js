@@ -72,6 +72,8 @@ router.post('/trips/:id/next-stop', requireActiveDriver, controller.nextStop);
 router.post('/trips/:id/bookings/:bookingId/cash-received', controller.cashReceived);
 router.post('/accept-terms', controller.acceptTerms);
 router.post('/trips/:id/emergency', controller.emergencyAlert);
+// The driver's stand-down, same handler as the rider's (run 48542700642 #22).
+router.post('/trips/:id/emergency/safe', require('../trips/trips.controller').markSafe);
 router.post('/trips/:id/accept', requireActiveDriver, controller.acceptDispatch);
 // A trip a previous driver bailed on pre-boarding (see drivers.service.js
 // redispatchTrip) — first online nearby driver to claim it takes over.

@@ -78,7 +78,11 @@ function phaseCopy(
     case 'DRIVER_EN_ROUTE':
       return {
         title: etaMinutes != null ? `Arriving in ${etaMinutes} min` : 'On the way to you',
-        sub: 'Head to your pickup point.',
+        // An ETA no city ride has: the driver's position is wrong or they are
+        // nowhere near. Say so instead of "Arriving in 467 min" (run 48542700642 #23).
+        sub: etaMinutes != null && etaMinutes > 60
+          ? 'Your driver is unusually far away. If they don’t get closer soon, cancel and book another.'
+          : 'Head to your pickup point.',
       };
     case 'SCHEDULED':
     case 'FILLING':
@@ -407,6 +411,9 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   cancelRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm,
     paddingVertical: spacing.lg,
+    // Clear of the screen edge on a home-button phone (no bottom inset): it sat at y 656 of 667 on an SE (run 48542700642 #10).
+    marginBottom: spacing.xl,
+    minHeight: 44,
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.outline,
   },
   cancelText: { fontFamily: fonts.semiBold, fontSize: fontSizes.bodyMedium },

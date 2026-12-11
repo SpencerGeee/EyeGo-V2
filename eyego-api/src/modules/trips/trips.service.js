@@ -1520,6 +1520,20 @@ async function driverNoShow(tripId, reportingUserId) {
     if (!NO_SHOW_ALLOWED.includes(trip.status)) {
       throw new AppError('Trip cannot be marked as driver no-show in current state', 400);
     }
+    // Nobody can fail to show at a pickup the driver has not reached, and the
+    // rider gets the same grace as riderNoShow (run 48542700642 #18).
+    if (['DRIVER_ASSIGNED', 'DRIVER_EN_ROUTE'].includes(trip.status)) {
+      throw new AppError('Reach the pickup first. No-show is available once you have waited there.', 409, 'NO_SHOW_TOO_EARLY');
+    }
+    if (trip.status === 'ARRIVED_AT_PICKUP' && trip.arrivedAt) {
+      const graceMin = require('../../config/settings').get('NO_SHOW_GRACE_MINUTES') ?? 3;
+      const waitUntil = new Date(new Date(trip.arrivedAt).getTime() + graceMin * 60_000);
+      if (Date.now() < waitUntil.getTime()) {
+        const err = new AppError(`Give them until ${graceMin} minutes after you reached the pickup.`, 409, 'NO_SHOW_TOO_EARLY');
+        err.details = { waitUntil: waitUntil.toISOString() };
+        throw err;
+      }
+    }
 
     /**
      * TWO DIFFERENT THINGS TO SAY, BECAUSE TWO DIFFERENT THINGS HAPPENED.
@@ -1783,7 +1797,15 @@ async function riderNoShow(tripId, bookingId, reportingUserId) {
       actorId: reportingUserId,
       payload: { bookingId, seatNumber: result.seatNumber ?? null },
     })
-    .catch((err) => logger.warn(`Rider no-show event failed for ${tripId}: ${err.message}`));
+    .catch((err) => logger.warn(`Rider no-show event failed for ${tripId}: ${err.message}`))
+    /**
+     * Nobody left to carry? End the trip NOW (run 48542700642 #13). A private
+     * ride's only passenger no-showing left the trip at ARRIVED_AT_PICKUP: the
+     * driver stuck on an empty trip with a "Start the ride" button, the rider
+     * still told "Your driver is here", until a later sweep cancelled it as
+     * "driver cancelled". reconcileTrip is a no-op while anyone is still live.
+     */
+    .then(() => require('../../services/trip-reconcile.service').reconcileTrip(tripId, { reason: 'RIDER_NO_SHOW' }));
 
   // The stretch is for sale again right now (Phase A) — tell riders waiting
   // further down this bus's road instead of waiting for the next sweep.

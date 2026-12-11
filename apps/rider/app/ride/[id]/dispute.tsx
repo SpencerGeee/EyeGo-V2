@@ -77,6 +77,7 @@ export default function DisputeScreen() {
           }),
     onSuccess: () => {
       setSubmitted(true);
+      queryClient.invalidateQueries({ queryKey: ['dispute-open', id] });
       // A submitted dispute IS a support ticket on the backend (submitDispute
       // creates a SupportTicket row) — without this, the ['support','tickets']
       // cache help.tsx's "My Tickets" list reads from was never told to
@@ -118,6 +119,17 @@ export default function DisputeScreen() {
     staleTime: 60_000,
   });
   const trip = (tripQ.data ?? selectedTrip) as any;
+  // An open report on this trip shows its status instead of a blank form that
+  // the server would refuse with 409 (run 48542700642 #25).
+  const openQ = useQuery({
+    queryKey: ['dispute-open', id],
+    queryFn: async () => {
+      const r: any = await apiClient.get('/bookings/' + id + '/dispute');
+      return (r?.data?.data?.ticket ?? null) as { id: string; status: string; subject: string; createdAt: string } | null;
+    },
+    enabled: !!id,
+  });
+  const openTicket = openQ.data ?? null;
   const dropoff: string | null =
     trip?.dropoffAddress ?? trip?.dropoffLocation?.name ?? trip?.route?.destinationName ?? trip?.route?.name ?? null;
   const vehicle: string | null = trip?.vehicle
@@ -155,11 +167,16 @@ export default function DisputeScreen() {
           >
             {isLostItem
               ? 'They’ll check the car and answer here — you’ll get a notification. You can also message them now.'
-              : "We'll review your report within 24 hours."}
+              : "Status: under review. We'll reply within 24 hours — follow it in Help."}
           </Text>
           {isLostItem ? (
             <View style={{ marginTop: spacing.lg, width: '100%' }}>
               <Button label="Message your driver" variant="secondary" onPress={() => goDeeper(`/ride/${id}/chat` as never)} />
+            </View>
+          ) : null}
+          {!isLostItem ? (
+            <View style={{ marginTop: spacing.lg, width: '100%' }}>
+              <Button label="View in Help" variant="secondary" onPress={() => goDeeper('/profile/help' as never)} />
             </View>
           ) : null}
           <View style={{ marginTop: spacing['3xl'], width: '100%' }}>
@@ -185,6 +202,18 @@ export default function DisputeScreen() {
         keyboardShouldPersistTaps="handled"
         bottomOffset={24}
       >
+        {openTicket ? (
+          <Pressable
+            onPress={() => goDeeper(`/profile/help?ticket=${openTicket.id}` as never)}
+            accessibilityRole="button"
+            style={{ padding: spacing.base, borderRadius: 14, marginBottom: spacing.lg, backgroundColor: withOpacity(colors.statusWarning, 0.12) }}
+          >
+            <Text variant="labelLarge" style={{ color: colors.onSurface }}>You already reported this trip</Text>
+            <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant, marginTop: 4 }}>
+              {`Under review since ${shortDateTime(openTicket.createdAt)}. Tap to follow it or add details in Help. A lost item can still be reported below.`}
+            </Text>
+          </Pressable>
+        ) : null}
         <MotiView
           from={{ opacity: 0, translateY: 8 }}
           animate={{ opacity: 1, translateY: 0 }}

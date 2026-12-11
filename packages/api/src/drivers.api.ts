@@ -605,6 +605,9 @@ export const driverApi = {
   // driver's saved emergency contact (not just a bare `tel:191` dialer call).
   emergencyAlert: (tripId: string, data: { latitude?: number; longitude?: number; timestamp?: string }) =>
     apiClient.post<ApiResponse<{ alertReceived: boolean }>>(`/driver/trips/${tripId}/emergency`, data),
+  /** Stand the driver's SOS down: recorded on the ticket, safety still checks in. */
+  emergencySafe: (tripId: string) =>
+    apiClient.post<ApiResponse<{ sosId: string; markedSafeAt: string }>>(`/driver/trips/${tripId}/emergency/safe`),
 
   // App preferences — navigation app choice, theme, notifications, etc
   // (merged JSON blob server-side, read back via getMe())

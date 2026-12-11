@@ -113,7 +113,7 @@ export default function ReportPassengerScreen() {
   return (
     <Screen
       title="Report a problem"
-      subtitle="Reports are confidential. The passenger is not told who filed it."
+      subtitle="Reports go to EyeGo safety, not to the passenger. We never show them what you wrote."
       keyboard
       footer={
         <Button

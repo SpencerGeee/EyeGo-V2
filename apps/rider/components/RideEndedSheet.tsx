@@ -8,6 +8,7 @@ import { OutcomeSheet, goDeeper } from '@eyego/ui';
 import { useRideEnded, shouldAnnounce, type RideEndedNotice, type RideEndedReason } from '../stores/rideEnded.store';
 // Re-seeded before handing the rider back to the request stage — see `rebook`.
 import { useRideStore } from '../stores/ride.store';
+import { useTripFlow } from '../stores/tripFlow.store';
 
 /**
  * WHAT THE RIDER SEES WHEN THEIR RIDE IS TAKEN AWAY FROM THEM — or when
@@ -52,8 +53,8 @@ function copyFor(n: RideEndedNotice): Copy {
       tone: 'bad',
     },
     RIDER_CANCELLED: {
-      title: 'Ride cancelled',
-      body: 'Your ride has been cancelled.',
+      title: 'You cancelled your ride',
+      body: 'Your driver has been told. Any cancellation fee shows on the ride in Activity.',
       icon: 'close-circle-outline',
       cta: 'Book a ride',
       tone: 'neutral',
@@ -120,7 +121,8 @@ function copyFor(n: RideEndedNotice): Copy {
       tone: 'good',
     },
     SUPPORT_REPLY: {
-      title: 'Support replied',
+      // A lost-item answer comes from the driver, not support (run 48542700642 #26).
+      title: n.from === 'DRIVER' ? 'Your driver replied' : 'Support replied',
       body: n.preview ?? 'There’s a new reply on your support request.',
       icon: 'chatbubbles-outline',
       cta: 'Read reply',
@@ -202,6 +204,7 @@ export function noticeOf(o: AwayOutcome): RideEndedNotice {
     scheduledAt: o.scheduledAt ?? null,
     ticketId: o.ticketId ?? null,
     preview: o.preview ?? null,
+    from: o.from ?? null,
     // When it HAPPENED, not when the sheet read it — four rows stamped "now"
     // could not be told apart (run 46397229453 #15).
     atMs: Date.parse(o.at) || Date.now(),
@@ -239,6 +242,9 @@ function rebook(notice: RideEndedNotice) {
     ride.setOrigin(journey.origin);
     ride.setDestination(journey.destination);
     if (journey.seatCount > 1) ride.setRequestSeats(journey.seatCount, ride.requestCoverAll);
+    // A deliberate request: arm it, or RequestStage's mount guard (a80e27e)
+    // refuses to book and the rider is left on a dead request stage.
+    useTripFlow.getState().armRequest();
     goDeeper('/trip?stage=request' as never);
     return;
   }

@@ -21,11 +21,15 @@ export default function BoardWithCodeScreen() {
   const insets = useSafeAreaInsets();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  // Under the field until the code changes: a toast was gone before anyone
+  // looked, so a wrong code read as a dead button (run 48542700642 #29).
+  const [error, setError] = useState<string | null>(null);
   const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
 
   const find = async () => {
     if (clean.length < 4 || busy) return;
     setBusy(true);
+    setError(null);
     try {
       const res = await bookingsApi.resolveWalkUp(clean);
       const bus = res.data?.data;
@@ -33,7 +37,12 @@ export default function BoardWithCodeScreen() {
       const q = [bus.pickupStopId ? `pickupStopId=${bus.pickupStopId}` : '', `walkUpCode=${clean}`].filter(Boolean).join('&');
       goDeeper(`/ride/${bus.tripId}?${q}` as any);
     } catch (err: any) {
-      notify('Bus not found', err?.response?.data?.message ?? 'Check the code on the bus sticker and try again.', { tone: 'error' });
+      const msg =
+        err?.response?.status === 404 || err?.message === 'not found'
+          ? `No bus with code ${clean}. Check the sticker and try again.`
+          : err?.response?.data?.message ?? 'Check the code on the bus sticker and try again.';
+      setError(msg);
+      notify('Bus not found', msg, { tone: 'error' });
     } finally {
       setBusy(false);
     }
@@ -56,7 +65,7 @@ export default function BoardWithCodeScreen() {
         <TextInput
           testID="board-code-input"
           value={clean}
-          onChangeText={setCode}
+          onChangeText={(t) => { setCode(t); setError(null); }}
           autoCapitalize="characters"
           autoCorrect={false}
           maxLength={6}
@@ -66,6 +75,9 @@ export default function BoardWithCodeScreen() {
           style={[styles.input, { color: colors.onSurface, borderColor: clean.length === 4 ? colors.primary : colors.rimLight, backgroundColor: colors.surfaceCard }]}
           accessibilityLabel="Bus boarding code"
         />
+        {error ? (
+          <Text accessibilityLiveRegion="polite" style={[styles.sub, { color: colors.error }]}>{error}</Text>
+        ) : null}
       </View>
       <View style={{ paddingBottom: insets.bottom + spacing.lg }}>
         <Button label="Find my bus" onPress={() => { void find(); }} loading={busy} disabled={clean.length < 4} fullWidth />

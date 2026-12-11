@@ -146,8 +146,10 @@ export function PassengerSheet({
                   Seat covered by {p.coveredBy}
                 </Text>
               ) : p.phone ? (
+                // Never the rider's number in clear: the call button still dials
+                // it, the screen shows only the last two digits (run 48542700642 #15).
                 <Text style={styles.sub} numberOfLines={1}>
-                  {p.phone}
+                  {`Phone ending ${String(p.phone).replace(/\D/g, '').slice(-2)} · tap Call`}
                 </Text>
               ) : (
                 <Text style={styles.sub} numberOfLines={1}>

@@ -49,6 +49,9 @@ export default function SOSScreen() {
   const { driverLocation } = useRideStore(useShallow((s) => ({ driverLocation: s.driverLocation })));
 
   const [alertSent, setAlertSent] = useState(false);
+  // Who the SERVER texted: the contacts saved when the alert went out. A contact
+  // added afterwards was never texted (run 48542700642 #21).
+  const [textedContacts, setTextedContacts] = useState<{ phone?: string; name?: string }[]>([]);
   const [markedSafe, setMarkedSafe] = useState(false);
   const [markingSafe, setMarkingSafe] = useState(false);
   /** Recorded for the safety team, not a cancel: see markSafe on the server. */
@@ -285,6 +288,7 @@ export default function SOSScreen() {
         });
       }
 
+      setTextedContacts(contactsList);
       setAlertSent(true);
       // Opens the location trail: from here the 10 s stream is a real incident
       // being followed, not a rider reading the page.
@@ -510,16 +514,19 @@ export default function SOSScreen() {
           </Text>
           <Text style={styles.reassureSub}>
             {alertSent
-              ? `Our safety team has been paged and is following your live location (${coordsString}).`
+              ? // Honest: an URGENT ticket always lands; on-call SMS depends on the roster (#20).
+                `EyeGo safety has your alert and your live location (${coordsString}). If you are in danger, call ${emergencyNumber}.`
               : 'Your live location is being monitored throughout this trip.'}
           </Text>
           {/* Who was told, and the way back down (run 48448317364 #5, #8). */}
           {alertSent ? (
             <View style={{ marginTop: spacing.md, gap: spacing.sm, alignSelf: 'stretch' }}>
               <Text style={styles.reassureSub}>
-                {contactsList.length > 0
-                  ? `We also texted ${contactsList.length === 1 ? (contactsList[0].name || 'your trusted contact') : `your ${contactsList.length} trusted contacts`}.`
-                  : 'You have no trusted contacts, so only EyeGo safety was told.'}
+                {textedContacts.length > 0
+                  ? `We also texted ${textedContacts.length === 1 ? (textedContacts[0].name || 'your trusted contact') : `your ${textedContacts.length} trusted contacts`}.`
+                  : contactsList.length > 0
+                    ? `${contactsList[0].name || 'Your new contact'} was added after the alert and has not been texted. Message them yourself.`
+                    : 'You have no trusted contacts, so only EyeGo safety was told.'}
               </Text>
               {contactsList.length === 0 ? (
                 <Pressable
