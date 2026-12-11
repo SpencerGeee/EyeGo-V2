@@ -183,7 +183,13 @@ export const clientBuild = IDENTITY;
 // a mid-trip rider out.
 apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
   if (authReady) await authReady;
-  const token = getAccessToken();
+  let token = getAccessToken();
+  // Refresh BEFORE expiry, not after a 401 (run 48767984711 #3: a driver's
+  // offer-ack 401'd, the reactive refresh landed after the 35 s ack window and
+  // the offer was dropped). A failed early refresh falls through to the 401 path.
+  if (token && expiresWithin(token, 60)) {
+    token = await refreshAccessToken().catch(() => token);
+  }
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -208,17 +214,21 @@ class AuthRefreshRejected extends Error {
   }
 }
 
-apiClient.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const original = error.config as AxiosRequestConfig & { _retry?: boolean };
+/** True when the JWT's `exp` is less than `secs` away. Unreadable → false (let the server decide). */
+function expiresWithin(token: string, secs: number): boolean {
+  try {
+    const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const { exp } = JSON.parse(globalThis.atob(b64.padEnd(b64.length + ((4 - (b64.length % 4)) % 4), '=')));
+    return typeof exp === 'number' && exp - secs <= Date.now() / 1000;
+  } catch {
+    return false;
+  }
+}
 
-    if (error.response?.status === 401 && !original._retry) {
-      original._retry = true;
-
-      // If a refresh is already in-flight, piggyback on it instead of starting another.
-      if (!refreshPromise) {
-        refreshPromise = (async (): Promise<string> => {
+/** One refresh at a time: concurrent callers piggyback (refresh-token rotation race). */
+function refreshAccessToken(): Promise<string> {
+  if (!refreshPromise) {
+    refreshPromise = (async (): Promise<string> => {
           let storedRefresh = getRefreshToken();
           // The 5 s gate can lapse before SecureStore answers on a slow phone; the
           // token-less request 401s, and "not read yet" was taken for "no session"
@@ -262,13 +272,23 @@ apiClient.interceptors.response.use(
             }
           }
           throw lastErr;
-        })().finally(() => {
-          refreshPromise = null;
-        });
-      }
+    })().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const original = error.config as AxiosRequestConfig & { _retry?: boolean };
+
+    if (error.response?.status === 401 && !original._retry) {
+      original._retry = true;
 
       try {
-        const newToken = await refreshPromise;
+        const newToken = await refreshAccessToken();
         if (original.headers) original.headers.Authorization = `Bearer ${newToken}`;
         return apiClient(original);
       } catch (refreshError) {

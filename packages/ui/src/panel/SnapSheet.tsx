@@ -76,6 +76,8 @@ export interface SnapSheetProps {
   resetKey?: string;
   /** Each new value snaps to full and scrolls `children` into view. */
   revealKey?: number;
+  /** Each new value raises the sheet to at least half (no scroll): content that just opened there. */
+  raiseKey?: number;
   radius?: number;
   /** The sheet's fill — under `background`, and the footer's and tail's fill. */
   backgroundColor?: string;
@@ -118,6 +120,7 @@ export function SnapSheet({
   onDetentChange,
   resetKey,
   revealKey,
+  raiseKey,
   radius = 28,
   backgroundColor,
   grabberColor = 'rgba(255,255,255,0.22)',
@@ -260,6 +263,18 @@ export function SnapSheet({
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealKey]);
+
+  // Boost opened its tray in `half` while the sheet sat at peek: the tap looked
+  // dead (run 48767984711 #5). Raise to the first stop above peek, never lower.
+  useEffect(() => {
+    if (!raiseKey || idx.value >= 1) return;
+    const s = stopsSV.value;
+    if (s.length < 2) return;
+    idx.value = 1;
+    y.value = withSpring(s[1], springs.emphasized);
+    report(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [raiseKey]);
 
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: (e) => {

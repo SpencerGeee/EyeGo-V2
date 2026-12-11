@@ -60,6 +60,9 @@ export default function SOSScreen() {
     try {
       await apiClient.post(`/trips/${id}/emergency/safe`);
       setMarkedSafe(true);
+      // Re-arm: a new emergency on the same trip must be reportable (run 48767984711 #2).
+      setAlertSent(false);
+      alertSentRef.current = false;
     } catch (err: any) {
       notify("Couldn't reach the safety team", err?.response?.data?.message ?? 'Please try again, or call them.');
     } finally {
@@ -290,6 +293,7 @@ export default function SOSScreen() {
 
       setTextedContacts(contactsList);
       setAlertSent(true);
+      setMarkedSafe(false);
       // Opens the location trail: from here the 10 s stream is a real incident
       // being followed, not a rider reading the page.
       alertSentRef.current = true;
@@ -551,6 +555,8 @@ export default function SOSScreen() {
                 </Pressable>
               )}
             </View>
+          ) : markedSafe ? (
+            <Text style={[styles.reassureSub, { marginTop: spacing.md }]}>You told us you are safe. Our team will still check in with you.</Text>
           ) : null}
         </MotiView>
 

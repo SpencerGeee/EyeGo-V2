@@ -20,6 +20,18 @@ const COMPLIMENTS = [
   { label: 'Courteous', icon: 'people-outline' },
 ];
 
+// A 1-3 star rating asks what went WRONG (run 48767984711 #10: only praise was offered).
+const ISSUES = [
+  { label: 'Late', icon: 'time-outline' },
+  { label: 'Rude', icon: 'sad-outline' },
+  { label: 'Messy', icon: 'trash-outline' },
+  { label: 'Damage', icon: 'construct-outline' },
+  { label: 'Unsafe', icon: 'warning-outline' },
+  { label: 'Wrong pickup', icon: 'location-outline' },
+];
+const tagsFor = (rating: number) => (rating > 0 && rating <= 3 ? ISSUES : COMPLIMENTS);
+const keepShown = (rating: number, picked: string[]) => picked.filter((l) => tagsFor(rating).some((t) => t.label === l));
+
 const STAR_MESSAGES = ['', 'Needs improvement', 'Fair passenger', 'Good', 'Great', 'Excellent passenger!'];
 
 export default function RatePassengersScreen() {
@@ -222,7 +234,7 @@ export default function RatePassengersScreen() {
       bookingId: currentPassenger.bookingId,
       stars,
       comment,
-      compliments: selectedCompliments,
+      compliments: keepShown(stars, selectedCompliments),
     });
   }, [currentPassenger, currentRating, comment, selectedCompliments, submitRating]);
 
@@ -325,9 +337,9 @@ export default function RatePassengersScreen() {
         {/* Compliments */}
         {currentRating > 0 && (
           <Entrance animation="slideDown" delay={50} style={styles.card}>
-            <Text style={styles.cardTitle}>What went well?</Text>
+            <Text style={styles.cardTitle}>{currentRating <= 3 ? 'What went wrong?' : 'What went well?'}</Text>
             <View style={styles.chipsWrap}>
-              {COMPLIMENTS.map((c) => {
+              {tagsFor(currentRating).map((c) => {
                 const active = selectedCompliments.includes(c.label);
                 return (
                   <Pressable

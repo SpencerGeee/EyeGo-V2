@@ -18,7 +18,7 @@ import { SharedBusSuggestion } from '../SharedBusSuggestion';
 import { ridesApi, tripsApi } from '@eyego/api';
 import { formatGhs, clockTime } from '@eyego/utils';
 import { fonts, fontSizes, spacing, radii, MAX_SEATS_PER_BOOKING, durations } from '@eyego/config';
-import { Text, Button, GradientGlowBorder, getTierTheme, normalizeTier, useDepthMotion, Cascade, useSheetMetrics } from '@eyego/ui';
+import { Text, Button, GradientGlowBorder, getTierTheme, normalizeTier, useDepthMotion, Cascade, useSheetMetrics, notify } from '@eyego/ui';
 import { HeroBusSlot } from '@eyego/maps';
 import { useLiveBuses } from '../../../hooks/useLiveBuses';
 import { useColors, Colors } from '../../../utils/useColors';
@@ -273,6 +273,9 @@ const [doorstepInfo, setDoorstepInfo] = useState<{ offsetMeters: number; offRoad
    */
   const [loyaltyDiscountPesewas, setLoyaltyDiscountPesewas] = useState(0);
   const [quoting, setQuoting] = useState(false);
+  // The server refusing the JOURNEY (drop-off on top of the pickup) is not a
+  // preview hiccup: say so and stop here (run 48767984711 #4 went silently home).
+  const [tooClose, setTooClose] = useState<string | null>(null);
   /** The journey the quote measured — the same road for every tier. */
   const [tripInfo, setTripInfo] = useState<{ km: number | null; min: number | null }>({ km: null, min: null });
 
@@ -326,6 +329,7 @@ const [doorstepInfo, setDoorstepInfo] = useState<{ offsetMeters: number; offRoad
     }
     let cancelled = false;
     setQuoting(true);
+    setTooClose(null);
     const base = {
       pickupLat: origin.latitude,
       pickupLng: origin.longitude,
@@ -416,7 +420,12 @@ const [doorstepInfo, setDoorstepInfo] = useState<{ offsetMeters: number; offRoad
           })
           // A failed preview must not block booking — the request path quotes
           // again for real and surfaces its own error.
-          .catch(() => [id, null, 0] as const),
+          .catch((e: any) => {
+            if ((e?.response?.data?.code ?? e?.response?.data?.error?.code) === 'TOO_CLOSE') {
+              setTooClose(e?.response?.data?.message ?? 'Your destination is too close to your pickup.');
+            }
+            return [id, null, 0] as const;
+          }),
       ),
     )
       .then((triples) => {
@@ -483,6 +492,10 @@ const [doorstepInfo, setDoorstepInfo] = useState<{ offsetMeters: number; offRoad
   const fare = fares[rideTier] ?? null;
 
   const next = useCallback(() => {
+    if (tooClose) {
+      notify('Pick a different drop-off', tooClose);
+      return;
+    }
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (step < STEP_LAST) {
       setStepDir(1);
@@ -494,7 +507,7 @@ const [doorstepInfo, setDoorstepInfo] = useState<{ offsetMeters: number; offRoad
       setRideOptions({ quotedPesewas: fare });
       goStage('request');
     }
-  }, [step, seats, coverAll, setRequestSeats, goStage, setRideOptions, fare]);
+  }, [step, seats, coverAll, setRequestSeats, goStage, setRideOptions, fare, tooClose]);
 
   /** The selected tier's colours — used by the footer CTA and the review row. */
   const tierTheme = getTierTheme(colors, rideTier);

@@ -106,6 +106,8 @@ export interface SheetSectionsProps {
   footer?: React.ReactNode;
   /** Bump to snap to full and scroll `children` into view (SnapSheet revealKey). */
   revealKey?: number;
+  /** Bump to raise the sheet to at least half (SnapSheet raiseKey). */
+  raiseKey?: number;
 }
 
 /**

@@ -45,7 +45,8 @@ export interface SwipeToConfirmProps {
   label: string;
   /** Stable handle for E2E flows; copy changes must not break a test. */
   testID?: string;
-  onConfirm: () => void;
+  /** Return `false` to refuse the swipe: the thumb springs back. */
+  onConfirm: () => void | boolean;
   /** Keeps the track filled and the gesture disabled while an action is in flight. */
   loading?: boolean;
   disabled?: boolean;
@@ -106,7 +107,11 @@ export function SwipeToConfirm({
   const locked = disabled || loading || confirmed;
 
   const fire = useCallback(() => {
-    onConfirm();
+    if (onConfirm() === false) {
+      committed.value = false;
+      x.value = withSpring(0, springs.standard);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onConfirm]);
 
   // At rest whenever the caller is neither working nor showing success. A

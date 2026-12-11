@@ -179,6 +179,7 @@ export function MapSheetHost<TStage extends string = string>({
         half={sec.half ? <Animated.View style={incomingStyle}><Cascade strength="live">{sec.half}</Cascade></Animated.View> : undefined}
         footer={sec.footer}
         revealKey={sec.revealKey}
+        raiseKey={sec.raiseKey}
         background={background}
         backgroundColor={chrome.glass ? undefined : solidBackground}
         radius={chrome.radius}

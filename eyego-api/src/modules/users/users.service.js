@@ -68,7 +68,9 @@ async function getMe(userId) {
     avatarUrl: user.profilePhoto,
     // Null, never 0, when nobody has rated yet — the client treats 0 as "no
     // rating" too, but a real 0 and an absent one should not look the same.
-    rating: agg._count.stars > 0 ? Number(agg._avg.stars.toFixed(2)) : null,
+    // Hidden until 5 ratings: after one trip the average IS that driver's
+    // rating, so the rider could tell who rated them what (run 48767984711 #11).
+    rating: agg._count.stars >= 5 ? Number(agg._avg.stars.toFixed(2)) : null,
     ratingCount: agg._count.stars,
     standing,
   };

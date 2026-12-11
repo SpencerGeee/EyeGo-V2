@@ -181,6 +181,11 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
   // The route variant shows everything; the stage variant is a SnapSheet.
   const snap = 2 as 0 | 1 | 2;
   const [boostOpen, setBoostOpen] = useState(false);
+  const [boostRaise, setBoostRaise] = useState(0);
+  const toggleBoost = () => {
+    if (!boostOpen) setBoostRaise((n) => n + 1);
+    setBoostOpen((v) => !v);
+  };
   /**
    * The money on the table: what the ride was requested at, and how much the
    * rider has added since. Null until known (a resumed search reads it back
@@ -1249,7 +1254,7 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
             level={variant === 'stage' ? (snap as 0 | 1 | 2) : 2}
             fareAccessory={
               boostAvailable ? (
-                <BoostPill boostPesewas={fare?.boostPesewas ?? 0} open={boostOpen} onPress={() => setBoostOpen((v) => !v)} />
+                <BoostPill boostPesewas={fare?.boostPesewas ?? 0} open={boostOpen} onPress={toggleBoost} />
               ) : undefined
             }
             status={status as any}
@@ -1589,7 +1594,7 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
       section={section}
       fareAccessory={
         boostAvailable ? (
-          <BoostPill boostPesewas={fare?.boostPesewas ?? 0} open={boostOpen} onPress={() => setBoostOpen((v) => !v)} />
+          <BoostPill boostPesewas={fare?.boostPesewas ?? 0} open={boostOpen} onPress={toggleBoost} />
         ) : undefined
       }
       status={status as any}
@@ -1745,7 +1750,7 @@ function RequestStageImpl({ mode = 'stage' }: { mode?: 'stage' | 'route' }) {
         <Ionicons name="arrow-back" size={20} color={colors.onSurface} />
       </Pressable>
       <SheetContent stage="request">
-        <SheetSections peek={peek} half={half}>{full}</SheetSections>
+        <SheetSections peek={peek} half={half} raiseKey={boostRaise}>{full}</SheetSections>
       </SheetContent>
     </View>
     </MorphTarget>

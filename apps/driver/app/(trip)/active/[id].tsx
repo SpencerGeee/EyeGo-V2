@@ -399,6 +399,14 @@ export default function ActiveTripScreen() {
     if (!id || typeof id !== 'string') goBack();
   }, [id, router]);
 
+  // When the new status's swipe label reached the screen. A swipe begun under
+  // the OLD label (geofence flipped EN_ROUTE→ARRIVED mid-gesture) must not run
+  // the new action: "I'm at the pickup" boarded and departed (run 48767984711 #1).
+  const statusShownAt = useRef(0);
+  useEffect(() => {
+    statusShownAt.current = Date.now();
+  }, [trip?.status]);
+
   // A trip this driver does not own (a stale push, an old notification row)
   // has nothing to manage here. Leave rather than park on a skeleton.
   useEffect(() => {
@@ -1395,6 +1403,10 @@ export default function ActiveTripScreen() {
    */
   const startsTheRide = trip.status === 'ARRIVED_AT_PICKUP';
   const beginPrimaryAction = () => {
+    if (Date.now() - statusShownAt.current < 2500) {
+      notify('The trip just changed', 'Check the slider and swipe again if it is right.');
+      return false;
+    }
     if (startsTheRide && pendingBoarders.length > 0) {
       void runBoarding(pendingBoarders, 0);
       return;

@@ -42,7 +42,7 @@ export default function BoardWithCodeScreen() {
           ? `No bus with code ${clean}. Check the sticker and try again.`
           : err?.response?.data?.message ?? 'Check the code on the bus sticker and try again.';
       setError(msg);
-      notify('Bus not found', msg, { tone: 'error' });
+      notify(err?.response?.status === 429 ? 'Too many attempts' : 'Bus not found', msg, { tone: 'error' });
     } finally {
       setBusy(false);
     }
