@@ -373,7 +373,10 @@ module.exports = function registerDriverSocket(io, driverNamespace) {
       if (prevFix) {
         const km = haversineMeters(lat, lng, prevFix.lat, prevFix.lng) / 1000;
         const hours = Math.max(now - prevFix.at, 1000) / 3_600_000;
-        if (km > 2 && km / hours > 250) {
+        // Once per 10 min per socket: a client flipping between two fixes counted
+        // every flip (run 48800193401 #14: 129 hits from one move).
+        if (km > 2 && km / hours > 250 && now - (socket._jumpFlaggedAt ?? 0) > 600_000) {
+          socket._jumpFlaggedAt = now;
           logger.warn(`[loc] implausible jump for driver ${driverId}: ${km.toFixed(1)} km in ${Math.round(hours * 3600)} s, flagged as possible mock location`);
           prisma.driver
             .update({ where: { id: driverId }, data: { mockLocationAt: new Date(), mockLocationHits: { increment: 1 } } })
