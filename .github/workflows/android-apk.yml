@@ -41,6 +41,13 @@ on:
         type: choice
         options: [arm64-v8a, all]
         default: arm64-v8a
+  # eyego-testers builds x86_64 apks for its Linux emulators (api-url 10.0.2.2).
+  workflow_call:
+    inputs:
+      app: { type: string, required: true }
+      api-url: { type: string, default: '' }
+      architecture: { type: string, default: arm64-v8a }   # arm64-v8a | all | x86_64
+      ref: { type: string, default: '' }
 
 concurrency:
   group: android-apk-${{ inputs.app }}
@@ -65,6 +72,7 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with: { repository: SpencerGeee/EyeGo-V2, ref: "${{ inputs.ref }}" }
 
       - name: Check the API URL
         run: |
@@ -159,6 +167,7 @@ jobs:
         run: |
           ARCHS="arm64-v8a"
           if [ "${{ inputs.architecture }}" = "all" ]; then ARCHS="armeabi-v7a,arm64-v8a,x86,x86_64"; fi
+          if [ "${{ inputs.architecture }}" = "x86_64" ]; then ARCHS="x86_64"; fi
           ./gradlew :app:assembleRelease \
             -PreactNativeArchitectures="$ARCHS" \
             --no-daemon --stacktrace \
