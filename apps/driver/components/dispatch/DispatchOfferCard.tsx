@@ -472,6 +472,26 @@ export function DispatchOfferCard({
    */
   const [declineArmed, setDeclineArmed] = useState(false);
   const [armSeconds, setArmSeconds] = useState(0);
+  // The SECOND tap must see the first even before React re-renders: on a busy
+  // JS thread the second tap's closure still read `declineArmed === false`,
+  // re-armed instead of passing, and the 4 s window lapsed with no pass at all
+  // (Android emulator, things-wrong-a 49410290168; low-end phones the same).
+  const armedRef = useRef(false);
+  useEffect(() => { armedRef.current = declineArmed; }, [declineArmed]);
+  const pressPass = () => {
+    if (busy || accepted) return;
+    if (!armedRef.current) {
+      // A WARNING notification, not a selection tick. The first tap changes
+      // what the second tap will do, and the driver has to feel that through a
+      // phone mount without looking.
+      armedRef.current = true;
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      setDeclineArmed(true);
+      return;
+    }
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+    onDecline();
+  };
 
   /**
    * PEEK, THEN EXPAND — the same rule as the rider's search card ("the card is
@@ -820,19 +840,7 @@ export function DispatchOfferCard({
               </View>
 
               <Pressable
-                onPress={() => {
-                  if (busy || accepted) return;
-                  if (!declineArmed) {
-                    // A WARNING notification, not a selection tick. The first tap
-                    // changes what the second tap will do, and the driver has to
-                    // feel that through a phone mount without looking.
-                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-                    setDeclineArmed(true);
-                    return;
-                  }
-                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
-                  onDecline();
-                }}
+                onPress={pressPass}
                 disabled={!!busy || accepted}
                 // The handler fires its own Warning/Heavy notification, and the two
                 // stages of a pass have to feel different. A third generic tick
@@ -1250,19 +1258,7 @@ export function DispatchOfferCard({
           </View>
 
           <Pressable
-            onPress={() => {
-              if (busy || accepted) return;
-              if (!declineArmed) {
-                // A WARNING notification, not a selection tick. The first tap
-                // changes what the second tap will do, and the driver has to
-                // feel that through a phone mount without looking.
-                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-                setDeclineArmed(true);
-                return;
-              }
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
-              onDecline();
-            }}
+            onPress={pressPass}
             disabled={!!busy || accepted}
             // The handler fires its own Warning/Heavy notification, and the two
             // stages of a pass have to feel different. A third generic tick
