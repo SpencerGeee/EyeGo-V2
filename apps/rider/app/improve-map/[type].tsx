@@ -17,6 +17,7 @@ import { useThemeStore } from '../../stores/theme.store';
 import { useToastStore } from '../../stores/toast.store';
 import { reverseGeocode } from '../../utils/geocoding';
 import { consumePickedPlace } from '../../utils/placePickerResult';
+import { currentPosition } from '../../utils/position';
 
 /**
  * ONE FORM FOR SIX REPORT TYPES.
@@ -197,7 +198,7 @@ export default function MapReportFormScreen() {
       try {
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted' || cancelled) return;
-        const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        const pos = await currentPosition();
         if (cancelled) return;
         setCoords((cur) => cur ?? { lat: pos.coords.latitude, lng: pos.coords.longitude });
         const place = await reverseGeocode(pos.coords.latitude, pos.coords.longitude);

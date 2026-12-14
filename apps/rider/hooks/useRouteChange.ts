@@ -8,6 +8,7 @@ import { reverseGeocode } from '../utils/geocoding';
 import { goDeeper, notify } from '@eyego/ui';
 import { consumePickedPlace } from '../utils/placePickerResult';
 import { expectTripSurfaceReturn } from '../utils/tripSurfaceReturn';
+import { currentPosition } from '../utils/position';
 
 type Kind = 'destination' | 'stop';
 
@@ -99,7 +100,7 @@ export function useRouteChange(tripId: string | null | undefined) {
   const endHere = useCallback(async () => {
     const pos =
       (await Location.getLastKnownPositionAsync({ maxAge: 30_000 }).catch(() => null)) ??
-      (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null));
+      (await currentPosition().catch(() => null));
     if (!pos) {
       notify("Couldn't find where you are", 'Ask your driver to end the trip here.');
       return;

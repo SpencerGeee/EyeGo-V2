@@ -17,6 +17,7 @@ import { consumePickedPlace } from '../../utils/placePickerResult';
 import { useRideStore } from '../../stores/ride.store';
 import { useTripFlow } from '../../stores/tripFlow.store';
 import { clockTime, dayMonth, weekdayShort } from '@eyego/utils';
+import { currentPosition } from '../../utils/position';
 
 /**
  * SCHEDULE A RIDE — Uber Reserve's shape.
@@ -156,7 +157,7 @@ export default function ScheduleRideScreen() {
         const Location = await import('expo-location');
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted') return;
-        const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        const loc = await currentPosition();
         setRequestPickup({ lat: loc.coords.latitude, lng: loc.coords.longitude, address: 'Current location' });
       } catch {
         // No fix — the rider sets it on the map.

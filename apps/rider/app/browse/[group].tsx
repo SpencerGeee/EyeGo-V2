@@ -57,6 +57,7 @@ import {
   vehicleLabel,
   walkLabel,
 } from '../../utils/tripGroups';
+import { currentPosition } from '../../utils/position';
 
 /**
  * BROWSE — EVERY SHARED RIDE A DRIVER HAS OPENED, ON A MAP.
@@ -539,8 +540,7 @@ export default function BrowseScreen() {
       if (!perm.granted && ask && perm.canAskAgain) perm = await Location.requestForegroundPermissionsAsync();
       if (!perm.granted) return null;
       const pos =
-        (await Location.getLastKnownPositionAsync({ maxAge: 5 * 60_000 })) ??
-        (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+        (await Location.getLastKnownPositionAsync({ maxAge: 5 * 60_000 })) ?? (await currentPosition());
       const here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       setUserLoc(here);
       return here;

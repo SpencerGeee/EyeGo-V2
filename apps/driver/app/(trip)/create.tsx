@@ -30,6 +30,7 @@ import { consumePickedPlace } from '../../utils/placePickerResult';
 import type { GeocodeResult } from '../../utils/geocoding';
 import { getRecentDestinations, rememberDestination, getLastRun, rememberLastRun, type LastRun } from '../../utils/recentDestinations';
 import { fetchRoute, type RouteResult } from '../../utils/routing';
+import { currentPosition } from '../../utils/position';
 
 const MAX_STEPS = 4;
 
@@ -104,7 +105,7 @@ export default function CreateTripScreen() {
         const Location = await import('expo-location');
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted') return;
-        const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        const loc = await currentPosition();
         const { reverseGeocode } = await import('../../utils/geocoding');
         const place = await reverseGeocode(loc.coords.latitude, loc.coords.longitude);
         // BUGFIX: `if (origin) return;` above only guards the initial synchronous run —

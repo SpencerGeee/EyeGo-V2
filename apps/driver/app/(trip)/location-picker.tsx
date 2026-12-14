@@ -12,6 +12,7 @@ import { eyegoDriverDarkStyle as eyegoDarkStyle, eyegoLightStyle } from '@eyego/
 import { useDriverStore } from '../../stores/driver.store';
 import { reverseGeocode, searchPlaces, type GeocodeResult } from '../../utils/geocoding';
 import { setPickedPlace } from '../../utils/placePickerResult';
+import { currentPosition } from '../../utils/position';
 
 const ACCRA: [number, number] = [-0.187, 5.6037];
 
@@ -85,7 +86,7 @@ export default function DriverLocationPickerScreen() {
         const Location = await import('expo-location');
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status === 'granted') {
-          const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+          const loc = await currentPosition();
           const me: [number, number] = [loc.coords.longitude, loc.coords.latitude];
           setMyCoords(me);
           if (!seeded) setInitialCoords(me);

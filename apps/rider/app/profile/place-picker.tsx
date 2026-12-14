@@ -14,6 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import { userApi, queryKeys } from '@eyego/api';
 import { reverseGeocode, searchPlaces, type GeocodeResult } from '../../utils/geocoding';
 import { setPickedPlace } from '../../utils/placePickerResult';
+import { currentPosition } from '../../utils/position';
 
 const ACCRA: [number, number] = [-0.187, 5.6037];
 
@@ -124,7 +125,7 @@ export default function PlacePickerScreen() {
         const Location = await import('expo-location');
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status === 'granted') {
-          const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+          const loc = await currentPosition();
           const me: [number, number] = [loc.coords.longitude, loc.coords.latitude];
           setMyCoords(me);
           // A seeded pin wins: the rider opened this to look at the place they

@@ -30,6 +30,7 @@ import { useTripStore } from '../../stores/trip.store';
 import { useRideStore } from '../../stores/ride.store';
 import { useColors, Colors } from '../../utils/useColors';
 import { fetchRoute, fetchWalkingRoute } from '../../utils/routing';
+import { currentPosition } from '../../utils/position';
 
 /**
  * The ONE MapView in the rider app.
@@ -388,7 +389,7 @@ function TripMapImpl() {
         const Location = await import('expo-location');
         const { status: perm } = await Location.requestForegroundPermissionsAsync();
         if (perm === 'granted') {
-          const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+          const loc = await currentPosition();
           setUserCoords([loc.coords.longitude, loc.coords.latitude]);
         }
       } catch { /* non-fatal — the map is still usable without a blue dot */ }

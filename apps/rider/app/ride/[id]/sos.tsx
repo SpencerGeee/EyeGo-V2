@@ -33,6 +33,7 @@ import { fonts, fontSizes, spacing, radii, withOpacity, springs } from '@eyego/c
 import { useColors, Colors } from '../../../utils/useColors';
 import { usePlatformConfig } from '../../../hooks/usePlatformConfig';
 import { Text } from '@eyego/ui';
+import { currentPosition } from '../../../utils/position';
 
 export default function SOSScreen() {
   const colors = useColors();
@@ -168,9 +169,7 @@ export default function SOSScreen() {
         }
 
         // Get initial position quickly
-        const initial = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
+        const initial = await currentPosition();
         setPassengerLocation(initial);
         locationRef.current = initial;
 

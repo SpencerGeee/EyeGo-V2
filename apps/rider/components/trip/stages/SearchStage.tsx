@@ -42,6 +42,7 @@ import { slotOfPlace } from '../../../utils/savedPlaceSlots';
 import { useLiveBuses } from '../../../hooks/useLiveBuses';
 import { goDeeper, goBack } from '@eyego/ui';
 import { HeroBusSlot } from '@eyego/maps';
+import { currentPosition } from '../../../utils/position';
 
 /**
  * Search stage of the persistent trip surface — the where-to card.
@@ -215,7 +216,7 @@ function SearchStageImpl() {
           const req = await Location.requestForegroundPermissionsAsync();
           if (req.status !== 'granted') return;
         }
-        const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        const loc = await currentPosition();
         if (cancelled) return;
         const { latitude, longitude } = loc.coords;
 
