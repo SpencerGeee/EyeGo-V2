@@ -3,7 +3,7 @@ import '../i18n';
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '../i18n';
-import { Stack, useRouter, useSegments, type Href } from 'expo-router';
+import { Stack, useRootNavigationState, useRouter, useSegments, type Href } from 'expo-router';
 import { ThemeProvider, DarkTheme, type Theme } from '@react-navigation/native';
 import { SplashAnimation } from '../components/SplashAnimation';
 import { StatusBar } from 'expo-status-bar';
@@ -440,13 +440,18 @@ export default function RootLayout() {
   // Guard: once storage has loaded, if user is not authenticated and not already
   // on a public screen, redirect to phone auth. This catches the case where
   // React Navigation restores a cached (tabs) state while the session is invalid.
+  // Not before the root Stack exists: this layout returns null until the fonts
+  // load, and a replace() then threw "Attempted to navigate before mounting the
+  // Root Layout component", fatal in a release build (driver crashed at sign-in,
+  // Android things-wrong-a 49414318812).
+  const navReady = !!useRootNavigationState()?.key;
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || !navReady) return;
     const inPublicArea = segments[0] === '(auth)' || segments[0] === '(onboarding)';
     if (!isLoggedIn && !inPublicArea) {
       router.replace('/(auth)/phone');
     }
-  }, [isLoggedIn, isLoading, segments, router]);
+  }, [isLoggedIn, isLoading, navReady, segments, router]);
 
   // Register for push notifications after user is logged in
   useEffect(() => {

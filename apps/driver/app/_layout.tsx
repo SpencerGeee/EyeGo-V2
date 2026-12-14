@@ -2,7 +2,7 @@ import '../global.css';
 import React, { useEffect, useRef, useCallback, Component, useState } from 'react';
 import { SplashAnimation } from '../components/SplashAnimation';
 import { Platform, View, Pressable, Text as RNText, StyleSheet, AppState, Animated } from 'react-native';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, useRootNavigationState, useRouter, useSegments } from 'expo-router';
 import * as Updates from 'expo-updates';
 import { onlineManager } from '@tanstack/react-query';
 import NetInfo from '@react-native-community/netinfo';
@@ -676,13 +676,18 @@ export default function RootLayout() {
     return () => sub.remove();
   }, [isLoggedIn]);
 
+  // Not before the root Stack exists: this layout returns null until the fonts
+  // load, and a replace() then threw "Attempted to navigate before mounting the
+  // Root Layout component", fatal in a release build (driver crashed at sign-in,
+  // Android things-wrong-a 49414318812).
+  const navReady = !!useRootNavigationState()?.key;
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || !navReady) return;
     const inAuth = segments[0] === '(auth)';
     if (!isLoggedIn && !inAuth) {
       router.replace('/(auth)/phone');
     }
-  }, [isLoggedIn, isLoading, segments, router]);
+  }, [isLoggedIn, isLoading, navReady, segments, router]);
 
   if (!fontsLoaded) return null;
 
