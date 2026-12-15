@@ -101,9 +101,19 @@ jobs:
         env:
           NODE_ENV: test
           REDIS_URL: redis://localhost:6379
-          JWT_SECRET: test-secret-not-for-production
-          JWT_REFRESH_SECRET: test-refresh-secret-not-for-production
+          # Every variable config/env.js requires; placeholders, nothing is called.
+          APP_URL: http://localhost:5020
+          JWT_ACCESS_SECRET: test-access-secret-not-for-production-000
+          JWT_REFRESH_SECRET: test-refresh-secret-not-for-production-000
+          ADMIN_SECRET_KEY: test-admin-key-not-for-production
           PAYSTACK_SECRET_KEY: sk_test_placeholder
+          PAYSTACK_PUBLIC_KEY: pk_test_placeholder
+          AT_API_KEY: placeholder
+          AT_USERNAME: sandbox
+          MAPBOX_SECRET_TOKEN: placeholder
+          CLOUDINARY_CLOUD_NAME: placeholder
+          CLOUDINARY_API_KEY: placeholder
+          CLOUDINARY_API_SECRET: placeholder
           DRIVER_MIN_WITHDRAWAL: '10'
 
   security:
