@@ -93,10 +93,14 @@ jobs:
       - name: Generate Prisma client
         run: npx prisma generate
 
-      # money-guards.test.js parses packages/api with the compiler; in the
-      # monorepo it comes from the root install, which this job does not do.
-      - name: TypeScript for the source-parsing test
-        run: npm install --no-save typescript@5.9.2
+      # money-guards.test.js compiles packages/api and runs it on the apps' zod 4
+      # (the API pins zod 3). Both normally come from the monorepo root install,
+      # which this job does not do.
+      - name: TypeScript and the apps' zod for money-guards.test.js
+        run: |
+          npm install --no-save typescript@5.9.2
+          mkdir -p ../node_modules/zod
+          tar xzf "$(npm pack zod@4.4.3 --silent)" -C ../node_modules/zod --strip-components=1
 
       - name: Push schema to test DB
         run: npx prisma db push --skip-generate
