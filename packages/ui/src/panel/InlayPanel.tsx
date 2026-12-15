@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedReaction } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface } from '../effects/GlassSurface';
 import { usePanelMotion, type PanelState } from './usePanelMotion';
 import { useSheetMetrics } from './sheetMetrics';
@@ -39,7 +39,7 @@ export function InlayPanel({
   refreshControl,
   publishMetrics = false,
 }: InlayPanelProps) {
-  const { height: screenH } = useWindowDimensions();
+  const { height: screenH } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
   const metrics = useSheetMetrics();
   

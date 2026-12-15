@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } fro
 import {
   StyleSheet,
   View,
-  useWindowDimensions,
   type LayoutChangeEvent,
   type StyleProp,
   type ViewStyle,
@@ -16,7 +15,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { springs } from '@eyego/config';
 import { seedFromLiveEdge, useSheetMetrics } from './sheetMetrics';
@@ -132,7 +131,10 @@ export function SnapSheet({
   style,
   testID,
 }: SnapSheetProps) {
-  const { height: screenH } = useWindowDimensions();
+  // The root's real height. On Android useWindowDimensions leaves out the system
+  // bars while these layers run under them, so every detent stood ~75 dp too high
+  // with a blank band above the footer (things-wrong-a2 49532472505).
+  const { height: screenH } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
   const metrics = useSheetMetrics();
 

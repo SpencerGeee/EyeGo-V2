@@ -1847,6 +1847,7 @@ export default function ActiveTripScreen() {
         stage={tripStage}
         trip={trip}
         eta={legEta}
+        waitFeePesewas={waitFeePesewas}
         onPassenger={openPassenger}
         hideAdvance
         bottomInset={actionBarSpace}

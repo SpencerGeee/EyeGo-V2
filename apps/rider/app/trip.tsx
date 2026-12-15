@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, AppState, View, Text as RNText, BackHandler, useWindowDimensions } from 'react-native';
+import { StyleSheet, AppState, View, Text as RNText, BackHandler } from 'react-native';
 import { CommonActions, useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 import Animated, {
   FadeIn,
@@ -13,7 +13,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo
 import { LinearGradient } from 'expo-linear-gradient';
 import { bookingsApi } from '@eyego/api';
 import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { withOpacity, springs, fonts, fontSizes, spacing, radii, MAX_SEATS_PER_BOOKING } from '@eyego/config';
 import { SheetMetricsProvider, useCreateSheetMetrics, AppBackground, Pressable, goBack, goOut, afterTransition, morphSurfaceHidden, useDepthMotion, getTierTheme } from '@eyego/ui';
 import { HeroBusProvider, minibus } from '@eyego/maps';
@@ -275,7 +275,7 @@ export default function TripScreen() {
   // Drives this screen's own copy of the ambient background — see the note on
   // `opaqueFloor` in the render for why it has one.
   const isDark = useThemeStore((s) => s.isDark);
-  const { height: screenHeight } = useWindowDimensions();
+  const { height: screenHeight } = useSafeAreaFrame();
   /**
    * The channel the sheet publishes its top edge on and the map reads its
    * camera padding from. Scoped to this surface rather than global: a module

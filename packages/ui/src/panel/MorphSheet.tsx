@@ -2,7 +2,6 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import {
   StyleSheet,
   View,
-  useWindowDimensions,
   type LayoutChangeEvent,
   type StyleProp,
   type ViewStyle,
@@ -15,7 +14,7 @@ import Animated, {
   withSpring,
   type WithSpringConfig,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { springs } from '@eyego/config';
 import { usePanelMotion, type PanelState } from './usePanelMotion';
 import { seedFromLiveEdge, useSheetMetrics, type SheetMetrics } from './sheetMetrics';
@@ -134,7 +133,7 @@ export function MorphSheet({
   onStateChange,
   testID,
 }: MorphSheetProps) {
-  const { height: screenH } = useWindowDimensions();
+  const { height: screenH } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
   const contextMetrics = useSheetMetrics();
   const metrics = metricsProp ?? contextMetrics;

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View, StyleSheet, Pressable } from 'react-native';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
@@ -338,7 +338,8 @@ function TripMapImpl() {
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { isDark } = useThemeStore();
   const insets = useSafeAreaInsets();
-  const { height: screenHeight, width: screenWidth } = useWindowDimensions();
+  // Same height the sheets measure against (SnapSheet), or the padding is off by the bars.
+  const { height: screenHeight, width: screenWidth } = useSafeAreaFrame();
 
   const stage = useTripFlow((s) => s.stage);
   // The destination, wherever it was written. Only the where-to search writes

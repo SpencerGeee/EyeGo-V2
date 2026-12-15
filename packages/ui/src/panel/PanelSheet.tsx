@@ -5,14 +5,13 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  useWindowDimensions,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePanelMotion, type PanelState } from './usePanelMotion';
 import { usePanelLifecycle } from './usePanelLifecycle';
 
@@ -60,7 +59,7 @@ export function PanelSheet({
   grabberColor = 'rgba(255,255,255,0.18)',
   onStateChange,
 }: PanelSheetProps) {
-  const { height: screenH } = useWindowDimensions();
+  const { height: screenH } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
   const maxH = Math.round(screenH * maxHeightPct);
 

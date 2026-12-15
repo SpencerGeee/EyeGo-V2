@@ -72,6 +72,8 @@ export interface TripStagesProps {
   children?: React.ReactNode;
   /** Space kept clear at the bottom for a pinned action bar. */
   bottomInset?: number;
+  /** Waiting fee accrued so far: part of the fare and of the cash to take. */
+  waitFeePesewas?: number;
   /** Replaces the default "current stop" hand-off (the trip screen offers both legs). */
   onNavigate?: () => void;
   /** Unread chat messages — shown on the Chat action. */
@@ -89,6 +91,7 @@ export function TripStages({
   hideAdvance = false,
   children,
   bottomInset = 0,
+  waitFeePesewas = 0,
   onNavigate,
   chatBadge = 0,
   revealKey,
@@ -178,8 +181,9 @@ export function TripStages({
 
   // The money on the sheet is what this trip pays in fares; the split is on
   // the receipt. Summed from the live bookings the roster already projects.
-  const farePesewas = passengers.reduce((n, p) => n + (p.farePesewas ?? 0), 0);
-  const cashOwed = passengers.reduce((n, p) => n + (p.owesPesewas ?? 0), 0);
+  const withWaitFee = (n: number) => (n > 0 ? n + waitFeePesewas : 0);
+  const farePesewas = withWaitFee(passengers.reduce((n, p) => n + (p.farePesewas ?? 0), 0));
+  const cashOwed = withWaitFee(passengers.reduce((n, p) => n + (p.owesPesewas ?? 0), 0));
   const shownPassengers = onPassenger ? passengers : passengers.slice(0, 2);
   const morePassengers = passengers.length - shownPassengers.length;
 
