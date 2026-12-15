@@ -97,7 +97,7 @@ jobs:
         run: npx prisma db push --skip-generate
 
       - name: Run tests
-        run: npm test --if-present
+        run: npm test --if-present -- --forceExit  # redis/prisma handles keep jest alive after the last test
         env:
           NODE_ENV: test
           REDIS_URL: redis://localhost:6379
