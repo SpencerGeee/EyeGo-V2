@@ -1739,7 +1739,9 @@ export default function ActiveTripScreen() {
               sent
                 ? 'Our safety team has this trip and your location and will call you.'
                 : 'No connection. Your alert goes out the moment you are back online.',
-              { tone: sent ? 'success' : 'info', duration: 8000 },
+              // Default time only: the toast covers the SOS button, which now holds
+              // "Call" and "I'm safe" (things-wrong-b 49547101847).
+              { tone: sent ? 'success' : 'info' },
             );
           },
         },
