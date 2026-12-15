@@ -1,6 +1,6 @@
 'use strict';
 import React, { useMemo, useEffect, useRef, useState, useCallback } from 'react';
-import { formatGhs, originLabel, destinationLabel, seatsOf } from '@eyego/utils';
+import { formatGhs, originLabel, destinationLabel, seatsOf, waitingState } from '@eyego/utils';
 import {
   View,
   StyleSheet,
@@ -200,7 +200,8 @@ export default function ActiveTripScreen() {
   // One emergency number for both apps, editable in the console without a
   // release. Falls back to Ghana’s unified line, so it is never empty even
   // before the first config fetch answers.
-  const { emergencyNumber } = usePlatformConfig();
+  const platform = usePlatformConfig();
+  const { emergencyNumber } = platform;
   const colors = useColors();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const insets = useSafeAreaInsets();
@@ -454,6 +455,28 @@ export default function ActiveTripScreen() {
   }, [isActiveTrip]);
 
   useDriverSocket({ tripId: id, enabled: !!trip });
+
+  /**
+   * The waiting fee the server adds at departure, so the cash the driver is told
+   * to take IS the final fare. The slider said 61.12 while the fare became 61.94
+   * (Android things-wrong-a2 49524140293). Same condition as the server: a
+   * rider's own ride, still at the pickup.
+   */
+  const [waitFeePesewas, setWaitFeePesewas] = useState(0);
+  const waitTrip = trip as { status?: string; arrivedAt?: string | null; tier?: string; routeId?: string | null; requesterId?: string | null } | null | undefined;
+  const waitArrivedAt =
+    waitTrip?.status === 'ARRIVED_AT_PICKUP' && waitTrip.requesterId && !waitTrip.routeId ? waitTrip.arrivedAt ?? null : null;
+  const waitPerMin = platform.tiers[(waitTrip?.tier ?? 'ECO') as 'ECO']?.waitPerMinPesewas ?? 0;
+  useEffect(() => {
+    const read = () =>
+      setWaitFeePesewas(
+        waitingState(waitArrivedAt, Date.now(), platform.waitFreeMinutes, waitPerMin, platform.waitFeeCapPesewas)?.feePesewas ?? 0,
+      );
+    read();
+    if (!waitArrivedAt) return;
+    const t = setInterval(read, 1000); // same value = no re-render; changes once a minute
+    return () => clearInterval(t);
+  }, [waitArrivedAt, waitPerMin, platform.waitFreeMinutes, platform.waitFeeCapPesewas]);
   // isOnTrip: nav accuracy + the never-pausing background task. Nothing passed
   // it, so trips ran on the iOS-pausable watch alone (run 47210393943 #6).
   const { location } = useDriverLocation({ enabled: isActiveTrip, isOnTrip: true });
@@ -1282,16 +1305,21 @@ export default function ActiveTripScreen() {
       }));
   // Boarding a cash rider IS the cash confirmation: the server marks the seat
   // PAID and takes commission on this swipe, so the slider says so (run 45876255150 #21).
-  const cashToCollectPesewas = (activeBookings as any[])
-    .filter((b) => b.status !== 'BOARDED' && b.status !== 'COMPLETED' && !isHeld(b))
-    .filter((b) => b.paymentMethod === 'CASH' && b.paymentStatus !== 'PAID')
-    .reduce((n, b) => n + (Number(b.fareAmountPesewas) || 0), 0);
+  const withWaitFee = (cash: number) => (cash > 0 ? cash + waitFeePesewas : 0);
+  const cashToCollectPesewas = withWaitFee(
+    (activeBookings as any[])
+      .filter((b) => b.status !== 'BOARDED' && b.status !== 'COMPLETED' && !isHeld(b))
+      .filter((b) => b.paymentMethod === 'CASH' && b.paymentStatus !== 'PAID')
+      .reduce((n, b) => n + (Number(b.fareAmountPesewas) || 0), 0),
+  );
   // The keypad boards too, so it must ask for the cash as well — ride 1 was
   // boarded off the PIN with no cash step at all (run 47116823743 #14).
   const pinCashPesewas = pinPrompt
-    ? (activeBookings as any[])
-        .filter((b) => b.id === pinPrompt.bookingId && b.paymentMethod === 'CASH' && b.paymentStatus !== 'PAID')
-        .reduce((n, b) => n + (Number(b.fareAmountPesewas) || 0), 0)
+    ? withWaitFee(
+        (activeBookings as any[])
+          .filter((b) => b.id === pinPrompt.bookingId && b.paymentMethod === 'CASH' && b.paymentStatus !== 'PAID')
+          .reduce((n, b) => n + (Number(b.fareAmountPesewas) || 0), 0),
+      )
     : 0;
 
   /**

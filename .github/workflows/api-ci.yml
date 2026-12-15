@@ -93,6 +93,11 @@ jobs:
       - name: Generate Prisma client
         run: npx prisma generate
 
+      # money-guards.test.js parses packages/api with the compiler; in the
+      # monorepo it comes from the root install, which this job does not do.
+      - name: TypeScript for the source-parsing test
+        run: npm install --no-save typescript@5.9.2
+
       - name: Push schema to test DB
         run: npx prisma db push --skip-generate
 

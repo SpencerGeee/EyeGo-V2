@@ -127,6 +127,12 @@ export interface MapViewProps {
   scaleBarEnabled?: boolean;
   zoomEnabled?: boolean;
   scrollEnabled?: boolean;
+  /**
+   * Android: a map INSIDE a page must be 'texture'. The default SurfaceView is
+   * its own window layer, so the rider Home preview was painted over the trip
+   * screen on top of it (things-wrong-a2 49524140293).
+   */
+  androidView?: 'surface' | 'texture';
   onRegionDidChange?: (e: { geometry: { coordinates: LngLat }; properties: { zoomLevel: number; isUserInteraction: boolean } }) => void;
   onUserPan?: () => void;
   /**
@@ -251,6 +257,7 @@ export const MapView = React.forwardRef<any, MapViewProps>(function MapView(
     scaleBarEnabled,
     zoomEnabled,
     scrollEnabled,
+    androidView,
     onRegionDidChange,
     onUserPan,
     onUserGesture,
@@ -326,6 +333,7 @@ export const MapView = React.forwardRef<any, MapViewProps>(function MapView(
       <NativeMap
         key={retryKey}
         ref={ref}
+        androidView={androidView}
         style={{ flex: 1 }}
         mapStyle={mapStyle ?? styleURL}
         logo={logoEnabled ?? false}

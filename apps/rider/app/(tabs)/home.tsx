@@ -1266,6 +1266,7 @@ export default function HomeScreen() {
               <MapboxGL.MapView
                 style={StyleSheet.absoluteFillObject}
                 styleURL={isDark ? eyegoDarkStyle : eyegoLightStyle}
+                androidView="texture"
                 zoomEnabled={false}
                 scrollEnabled={false}
                 rotateEnabled={false}
