@@ -50,8 +50,23 @@ jobs:
     name: Unit & Integration Tests
     runs-on: ubuntu-latest
     needs: validate
+    env:
+      # The schema is Postgres-only (enums, jsonb); SQLite could never take it.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/eyego_test
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/eyego_test
 
     services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: eyego_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-retries 20
       redis:
         image: redis:7-alpine
         ports:
@@ -77,19 +92,14 @@ jobs:
 
       - name: Generate Prisma client
         run: npx prisma generate
-        env:
-          DATABASE_URL: file:./test.db
 
       - name: Push schema to test DB
         run: npx prisma db push --skip-generate
-        env:
-          DATABASE_URL: file:./test.db
 
       - name: Run tests
         run: npm test --if-present
         env:
           NODE_ENV: test
-          DATABASE_URL: file:./test.db
           REDIS_URL: redis://localhost:6379
           JWT_SECRET: test-secret-not-for-production
           JWT_REFRESH_SECRET: test-refresh-secret-not-for-production
@@ -143,7 +153,9 @@ jobs:
     name: Deploy to Production
     runs-on: ubuntu-latest
     needs: [validate, test]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    # Off until someone sets the repo variable: this job migrates the production
+    # database, and a lint failure was the only thing that had been stopping it.
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.API_DEPLOY_ENABLED == 'true'
     environment: production
 
     steps:
