@@ -821,6 +821,18 @@ export function DispatchOfferCard({
             {/* ── Actions ── Pass beside the swipe in the sheet, so the two decisions
                 sit on one line and the card gives the height back to the map. */}
             <View style={styles.actions}>
+              {/* Says out loud what passing now costs, because it is no longer
+                  permanent — see `declineCooldownSeconds` on the server. The old
+                  copy said nothing, and a driver who had passed once believed the
+                  ride was gone for good.
+                  ABOVE the buttons: the footer is pinned to the bottom, so a note
+                  under them pushed Pass up 110 px the moment it armed, and the
+                  second tap in the same spot hit the note (Android 49433294548). */}
+              {declineArmed ? (
+                <Text variant="caption" color={colors.onSurfaceVariant} style={[styles.declineNote, { marginTop: 0 }]}>
+                  It goes to the next driver. If nobody takes it, it comes back to your board.
+                </Text>
+              ) : null}
               <View style={isSheet ? styles.actionPair : styles.actions}>
               <View style={isSheet ? { flex: 1 } : undefined}>
               <SwipeToConfirm
@@ -878,16 +890,6 @@ export function DispatchOfferCard({
                 </View>
               </Pressable>
               </View>
-
-              {/* Says out loud what passing now costs, because it is no longer
-                  permanent — see `declineCooldownSeconds` on the server. The old
-                  copy said nothing, and a driver who had passed once believed the
-                  ride was gone for good. */}
-              {declineArmed ? (
-                <Text variant="caption" color={colors.onSurfaceVariant} style={styles.declineNote}>
-                  It goes to the next driver. If nobody takes it, it comes back to your board.
-                </Text>
-              ) : null}
             </View>
           </View>
         }
