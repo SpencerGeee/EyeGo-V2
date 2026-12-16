@@ -302,14 +302,15 @@ export function SwipeToConfirm({
         that's meant to swipe"). The label was centred over the WHOLE track, so
         in a narrow track (the offer sheet's, beside Pass) its first letters sat
         under the knob. It is centred in the free run to the knob's right now,
-        and held to one line — never shrunk to fit (Fabric collapses fit-text).
+        and wraps to two lines — never shrunk to fit (Fabric collapses fit-text).
+        One line cut "Got GH₵61.75 cash? Swipe to…" before the word that says what it does.
       */}
       <Animated.View
         style={[styles.labelWrap, loading ? { paddingLeft: 18, paddingRight: thumbSize + THUMB_INSET * 2 + 4 } : { paddingLeft: thumbSize + THUMB_INSET * 2 + 4, paddingRight: 14 }, labelStyle]}
         pointerEvents="none"
       >
         {!confirmed && (
-        <Text variant="labelLarge" numberOfLines={1} style={{ flexShrink: 1, color: locked ? 'rgba(255,255,255,0.5)' : '#FFFFFF' }}>
+        <Text variant="labelLarge" numberOfLines={2} style={{ flexShrink: 1, color: locked ? 'rgba(255,255,255,0.5)' : '#FFFFFF' }}>
           {loading ? (loadingLabel ?? 'Working…') : label}
         </Text>
         )}
