@@ -1,5 +1,5 @@
 ﻿import React, { useMemo, useEffect, useState, useCallback, useRef } from 'react';
-import { View, StyleSheet, Pressable, Image, ScrollView } from 'react-native';
+import { View, Dimensions, StyleSheet, Pressable, Image, ScrollView } from 'react-native';
 import MapboxGL from '../../utils/mapbox';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { MotiView, goDeeper, goBack, Cascade } from '@eyego/ui';
@@ -258,7 +258,8 @@ export default function RideDetailScreen() {
       ...(trip?.origin?.longitude != null && trip?.origin?.latitude != null ? [[trip.origin.longitude, trip.origin.latitude] as [number, number]] : []),
       ...(trip?.destination?.longitude != null && trip?.destination?.latitude != null ? [[trip.destination.longitude, trip.destination.latitude] as [number, number]] : []),
     ],
-    padding: { top: 90, bottom: 400, left: 40, right: 40 },
+    // The sheet's resting height, or the drop-off end sits hidden behind it.
+    padding: { top: 90, bottom: Math.round(Dimensions.get('window').height * 0.58) + 24, left: 40, right: 40 },
   });
 
   useEffect(() => {

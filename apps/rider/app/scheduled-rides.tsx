@@ -153,7 +153,8 @@ export default function ScheduledRidesScreen() {
              airport pickup booked for the morning was told they had none —
              and offered a button to book the ride they already have. Error is
              checked first, for the same reason QueryBoundary checks it first. */
-          isError ? (
+          // The one live ride is the card above, not a row: the list is empty, the schedule is not.
+          liveIntent ? null : isError ? (
             <EmptyState
               icon={isOffline ? 'cloud-offline-outline' : 'alert-circle-outline'}
               title={isOffline ? "You're offline" : "Couldn't load your rides"}

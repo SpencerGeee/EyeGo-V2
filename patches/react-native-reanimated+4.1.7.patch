@@ -1,0 +1,21 @@
+diff --git a/node_modules/react-native-reanimated/src/createAnimatedComponent/AnimatedComponent.tsx b/node_modules/react-native-reanimated/src/createAnimatedComponent/AnimatedComponent.tsx
+index 42fa2aa..ace7f0d 100644
+--- a/node_modules/react-native-reanimated/src/createAnimatedComponent/AnimatedComponent.tsx
++++ b/node_modules/react-native-reanimated/src/createAnimatedComponent/AnimatedComponent.tsx
+@@ -87,7 +87,15 @@ export default class AnimatedComponent
+       this.jestAnimatedProps = { value: {} };
+     }
+ 
+-    const skipEntering = this.context?.current;
++    // EyeGo: with system animations off the entrance starts and ends in one UI
++    // tick, and the update that restores opacity can be lost: the view stays at
++    // the native temporary opacity 0 (no "Cancel request", a2 49812932302).
++    // Same check the web path makes in componentDidMount.
++    const skipEntering =
++      this.context?.current ||
++      (!IS_WEB &&
++        !!this.props.entering &&
++        getReducedMotionFromConfig(this.props.entering as CustomConfig));
+     if (!skipEntering) {
+       this._configureLayoutAnimation(
+         LayoutAnimationType.ENTERING,
