@@ -354,6 +354,6 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.surfaceContainerHigh,
   },
-  actionLabel: { fontFamily: fonts.medium, fontSize: fontSizes.bodySmall, lineHeight: 18 },
+  actionLabel: { fontFamily: fonts.medium, fontSize: fontSizes.bodySmall, lineHeight: 18, textAlign: 'center' },
   stopsRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
 });

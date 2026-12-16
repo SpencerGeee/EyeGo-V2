@@ -10,6 +10,8 @@
  * Mirrors apps/rider/utils/geocoding.ts. If one changes, change both.
  */
 
+// axios, not fetch: a dropped connection (status 0) crashes the app through RN's fetch.
+import axios from 'axios';
 import { apiClient } from '@eyego/api';
 
 export type GeocodeResult = {
@@ -103,11 +105,10 @@ export async function searchPlaces(query: string, limit = 6): Promise<GeocodeRes
   }
 
   try {
-    const res = await fetch(
+    const { data } = await axios.get(
       `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(trimmed)}&format=json&countrycodes=gh&limit=${limit}&addressdetails=1&namedetails=1`,
-      { headers: HEADERS },
+      { headers: HEADERS, timeout: REQUEST_TIMEOUT_MS },
     );
-    const data = await res.json();
     if (!Array.isArray(data)) return [];
     return (data as NominatimResult[])
       .map((r) => ({
@@ -148,11 +149,10 @@ export async function reverseGeocode(latitude: number, longitude: number): Promi
   }
 
   try {
-    const res = await fetch(
+    const { data: r } = await axios.get<NominatimResult & { error?: string }>(
       `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&addressdetails=1&zoom=18`,
-      { headers: HEADERS },
+      { headers: HEADERS, timeout: REQUEST_TIMEOUT_MS },
     );
-    const r = (await res.json()) as NominatimResult & { error?: string };
     if (!r || r.error || !r.display_name) return null;
     return {
       placeId: r.place_id,

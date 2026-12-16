@@ -8,7 +8,6 @@ import { reverseGeocode } from '../utils/geocoding';
 import { goDeeper, notify } from '@eyego/ui';
 import { consumePickedPlace } from '../utils/placePickerResult';
 import { expectTripSurfaceReturn } from '../utils/tripSurfaceReturn';
-import { currentPosition } from '../utils/position';
 
 type Kind = 'destination' | 'stop';
 
@@ -98,9 +97,14 @@ export function useRouteChange(tripId: string | null | undefined) {
    * the driver is told (run 48448317364 #10: no way to get out early).
    */
   const endHere = useCallback(async () => {
+    // A fresh fix, in a moving bus: a cached one up to a minute old priced the
+    // ride back to the pickup (things-wrong-b 49557993155).
     const pos =
-      (await Location.getLastKnownPositionAsync({ maxAge: 30_000 }).catch(() => null)) ??
-      (await currentPosition().catch(() => null));
+      (await Promise.race([
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 10_000)),
+      ]).catch(() => null)) ??
+      (await Location.getLastKnownPositionAsync({ maxAge: 10_000 }).catch(() => null));
     if (!pos) {
       notify("Couldn't find where you are", 'Ask your driver to end the trip here.');
       return;

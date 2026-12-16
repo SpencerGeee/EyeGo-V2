@@ -20,6 +20,7 @@
  * Nominatim usage policy: identify the app via User-Agent, debounce callers.
  */
 
+import axios from 'axios';
 import { apiClient } from '@eyego/api';
 
 export type GeocodeResult = {
@@ -76,17 +77,16 @@ const BIAS_CENTER = { lat: 5.6037, lon: -0.187 };
 /** Nominatim/Photon both go silent on a slow link; without this the search spinner hangs forever. */
 const REQUEST_TIMEOUT_MS = 7000;
 
+/**
+ * axios, not fetch: React Native's fetch throws on any status outside 200-599
+ * (a dropped connection reports 0) from inside a timer, where no catch can reach
+ * it. That killed the whole app mid-search (things-wrong-b2 49563465658).
+ */
 async function fetchJson(url: string): Promise<any | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const res = await fetch(url, { headers: HEADERS, signal: controller.signal });
-    if (!res.ok) return null;
-    return await res.json();
+    return (await axios.get(url, { headers: HEADERS, timeout: REQUEST_TIMEOUT_MS })).data;
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
