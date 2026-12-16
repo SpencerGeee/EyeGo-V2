@@ -784,6 +784,9 @@ export default function RootLayout() {
           />
           <Stack.Screen
             name="(trip)/active/[id]"
+            // One screen per trip: the accept, Home's resume and a tapped notification can
+            // each open it, and a second copy made Back look dead (things-wrong-b2 49800680960).
+            dangerouslySingular
             options={detailPush}
           />
           <Stack.Screen

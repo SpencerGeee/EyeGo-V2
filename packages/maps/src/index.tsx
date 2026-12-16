@@ -146,6 +146,8 @@ export interface MapViewProps {
    * until the finger comes off. See useMapCamera's `release`.
    */
   onUserGesture?: () => void;
+  /** The map has loaded: camera commands sent before this can be dropped. */
+  onLoaded?: () => void;
   /**
    * The edges of the map's LOGICAL viewport, in points from each frame edge.
    *
@@ -261,6 +263,7 @@ export const MapView = React.forwardRef<any, MapViewProps>(function MapView(
     onRegionDidChange,
     onUserPan,
     onUserGesture,
+    onLoaded,
     contentInset,
   },
   ref,
@@ -298,6 +301,10 @@ export const MapView = React.forwardRef<any, MapViewProps>(function MapView(
   // false timeout error. Style-loaded and first-frame-rendered are the
   // belt-and-suspenders fallbacks.
   const markLoaded = useCallback(() => setLoaded(true), []);
+  useEffect(() => {
+    if (loaded) onLoaded?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
 
   // Live map bearing, published to markers so heading-driven rotation can be
   // compensated for map orientation (see MapBearingContext above). Only

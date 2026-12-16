@@ -43,6 +43,7 @@ export function useShowcaseCamera(
   const touchedAt = useRef(0);
   const heading = useRef(SHOWCASE_BEARING);
   const reduce = useRef(false);
+  const fitNow = useRef<(() => void) | null>(null);
   useEffect(() => {
     void AccessibilityInfo.isReduceMotionEnabled().then((v) => { reduce.current = v; }).catch(() => {});
   }, []);
@@ -60,10 +61,12 @@ export function useShowcaseCamera(
     heading.current = SHOWCASE_BEARING;
     const fit = (animated: boolean) =>
       cameraRef.current?.fitBounds([box.ne, box.sw], padding, animated, { pitch: SHOWCASE_PITCH, bearing: SHOWCASE_BEARING });
+    fitNow.current = () => fit(false);
     fit(false);
     const t1 = setTimeout(() => fit(false), 260);
     const t2 = setTimeout(() => fit(true), 700);
     return () => {
+      fitNow.current = null;
       clearTimeout(t1);
       clearTimeout(t2);
     };
@@ -94,5 +97,11 @@ export function useShowcaseCamera(
   const touched = useCallback(() => {
     touchedAt.current = Date.now();
   }, []);
-  return { touched };
+  /**
+   * Hand to MapView's `onLoaded`. On a slow phone the map mounts after the last
+   * timed fit above, and every one of them was dropped: the bus page sat on the
+   * city-centre fallback, no route in sight (group run 49803997515).
+   */
+  const loaded = useCallback(() => fitNow.current?.(), []);
+  return { touched, loaded };
 }

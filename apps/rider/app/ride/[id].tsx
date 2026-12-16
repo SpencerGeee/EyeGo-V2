@@ -370,6 +370,7 @@ export default function RideDetailScreen() {
         rotateEnabled={false}
         scaleBarEnabled={false}
         onUserGesture={showcase.touched}
+        onLoaded={showcase.loaded}
       >
         {/*
           SEEDED ON THE TRIP, NOT ON ACCRA.
