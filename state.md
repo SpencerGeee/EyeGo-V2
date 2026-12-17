@@ -3,16 +3,19 @@
 ## Current Goal
 Android scripted suites (Maestro, eyego-testers) all green: core-ride, things-wrong-a, things-wrong-a2, then -b, group. GPS on iOS sim deferred (real-phone check before launch).
 
-## NOW (2026-12-17)
-- ALL 7 Android suites GREEN on 3b4cded2822511628c9c7afe796af846beb80a05 (harness e2ec766): b2 50036551551, group 50039116509, core-ride 50039131783, a 50039146128, a2 50039160479, b 50039174996, smoke 50039190499.
-- Fixed today: c2b9052 rider report form (absolute footer in KeyboardStickyView hid text box + dropped Submit from a11y tree); 3b4cded driver onboarding options used wrong route name, 4 dead Stack.Screen entries.
-- PC low on RAM: background waits get killed; poll in foreground. Orphan msys processes slow everything; g.ps1 runs gh at High priority.
-- LEFT: real-phone checks before launch (driver GPS + native puck, iOS); Firebase + Paystack are mocked in the harness, so push and real payments are untested there.
+## NOW (2026-12-17, evening)
+- All 7 suites have had a green run WITH an agent: smoke 50058326674, a 50058455723, group 50058627301 (app 3b4cded); a2 50084653590, core-ride 50090978118, b 50090991964, b2 50091829715 (app 4450608).
+- Findings checked against screens + code; real ones fixed in 08583a7 and ee95f7e. API CI green on both.
+- SCRIPTED RERUN on ee95f7e (agent off): core-ride 50115200863, things-wrong-a 50118304683, things-wrong-a2 50118320860, things-wrong-b 50118335542, things-wrong-b2 50118349849, group 50118363119, smoke 50118381057. Check results first.
+- OPEN, cause unknown: rider blank white screen after a driver no-show (50058492957, seen once, not since). 4450608 = installFatalGuard (JS) + expo-updates patch (native crash instead of white). Look for `[FatalGuard]` in rider logcat; the phone log is 16 MB now.
+- PC low on RAM: poll in foreground, one download at a time (fetch.sh resumes).
 
-## AGENT RUNS (2026-12-17, user asked for all suites)
-- 7 runs, agent=true, sonnet, app 3b4cded, harness f44ff26, own focus each (briefs/eyego-android-explore.md): smoke 50058326674, core-ride 50058407503, a 50058455723, a2 50058492957, b 50058533114, b2 50058576960, group 50058627301.
-- Green run does NOT prove the agent worked: agent.sh always exits 0. Check report.md / findings.json / agent-errors.txt in each results zip.
-- Next: fetch + decrypt (old scratchpad fetch.sh logic = scripts/collect.sh), verify findings against screenshots and code, fix, push, rerun the scripted suites (agent off).
+## Fixed from the agent runs
+- 08583a7: cash commission not returned when a driver cancelled; abandoned booking's extras/seats carried over; arrival time with no bus nearby; stale unfinished-trip banner.
+- ee95f7e: swipe control locked after a fast refusal; rider SOS claimed delivery (no GPS fix = never sent); cash out without a payout account guessed MTN; wallet sheets lifted twice by the keyboard; driver note typed blind.
+- By design, do not re-report: hailed rides are cash only; fare is per vehicle, not per seat; offer chips sit lower on the card; text typed by adb gets truncated.
+- Product choices for the user: price on scheduled rides, drop 1 of N seats, edit a published trip, block a driver, book for someone else.
+- Needs before launch: real-phone checks (driver GPS, iOS), real Paystack + push, a paid or self-hosted place search (public Photon/Nominatim are rate limited).
 
 ## Fixed 2026-12-15
 - 03f3ae2 Pass button moved when armed (note under it), confirm tap missed.

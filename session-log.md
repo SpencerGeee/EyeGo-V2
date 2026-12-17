@@ -671,3 +671,13 @@ Decisions:
 - Root Stack.Screen names must match a route file or group layout; wrong names silently ignore their options.
 Rejected: working around the missing Submit button in the test flow; it was an app bug.
 Open: real-phone GPS check; push and Paystack untested with real keys.
+
+## 2026-12-17 18:00 [saved]
+Goal: agent on all 7 Android suites; fix what it found
+Decisions:
+- After launch a fatal JS error is reported and the app keeps running; React Native otherwise leaves a white window on Android.
+- Cash out requires a saved payout account; guessing the network can pay a stranger.
+- cancelTrip never ends seats itself; applyTransitionTx does, because it refunds whoever is still BOARDED.
+- No KeyboardStickyView inside PanelSheet; the sheet already rises with the keyboard.
+Rejected: treating agent findings as bugs unchecked; about half were by design or test-tool artefacts.
+Open: rider white screen after a no-show, cause never captured
