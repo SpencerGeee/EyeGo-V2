@@ -3,6 +3,15 @@
 ## Current Goal
 Android scripted suites (Maestro, eyego-testers) all green: core-ride, things-wrong-a, things-wrong-a2, then -b, group. GPS on iOS sim deferred (real-phone check before launch).
 
+## LATEST (2026-12-17, night), app build f40e903
+- ALL 7 Android suites green (agent off): core-ride 50150209392, smoke 50157620536, a 50157654081, a2 50157688027, b 50157722670, b2 50157756319, group 50157794263
+- iOS device builds green: rider 50150122452 (2nd attempt), driver 50150143364. "cancelled, 0 steps" = GitHub had no Mac free, rerun it
+- API CI + new checks.yml green: typechecks, root tests, admin build, migrations match the schema, backend e2e 573/573
+- The API audit step had continue-on-error, so it was never really green; now blocking. Admin on Next 15.5.31 (RCE fix), africastalking 0.8.4 with overrides, zod 4
+- OPEN: the root (mobile app) dependency tree still has high/critical advisories: build tools (tar, shell-quote, cross-spawn) plus some app libraries (axios, zod, firebase, expo-router). Not bumped, no gate on it; needs its own pass + Android/iOS rerun
+- db.sh note "commission != fare x rate" is by design: commission is on the ride only, before booking fee 6.1% + GHS 1
+- Admin and API must be REDEPLOYED to get these fixes
+
 ## NOW (2026-12-17, evening)
 - All 7 suites have had a green run WITH an agent: smoke 50058326674, a 50058455723, group 50058627301 (app 3b4cded); a2 50084653590, core-ride 50090978118, b 50090991964, b2 50091829715 (app 4450608).
 - Findings checked against screens + code; real ones fixed in 08583a7 and ee95f7e. API CI green on both.
