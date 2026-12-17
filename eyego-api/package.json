@@ -27,7 +27,7 @@
     "@prisma/client": "^5.14.0",
     "@sentry/node": "^8.47.0",
     "@socket.io/redis-adapter": "^8.3.0",
-    "africastalking": "^0.6.4",
+    "africastalking": "^0.8.4",
     "axios": "^1.7.2",
     "bcryptjs": "^2.4.3",
     "cloudinary": "^2.3.1",
@@ -57,7 +57,7 @@
     "uuid": "^10.0.0",
     "winston": "^3.13.0",
     "winston-daily-rotate-file": "^5.0.0",
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@jest/globals": "^29.7.0",
@@ -77,5 +77,12 @@
     "setupFilesAfterEnv": [
       "./__tests__/setup.js"
     ]
+  },
+  "overrides": {
+    "africastalking": {
+      "axios": "^1.20.0",
+      "body-parser": "^2.4.0",
+      "joi": "^18.3.1"
+    }
   }
 }

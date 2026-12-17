@@ -1,0 +1,92 @@
+# Everything the other workflows do not run: app and admin typechecks, the root
+# tests, the admin build, and scripts/e2e against a real API + Postgres + Redis.
+name: Checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: Typecheck, root tests, admin build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit
+        working-directory: apps/rider
+      - run: npx tsc --noEmit
+        working-directory: apps/driver
+      - run: npx tsc --noEmit
+        working-directory: apps/admin
+      - run: npm run test:maps && npm run test:invariants
+      - run: npx next build
+        working-directory: apps/admin
+
+  e2e:
+    name: Backend e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: eyego }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 20
+    env:
+      NODE_ENV: development   # /auth returns _dev_otp, SMS is logged, payments are mocked
+      PORT: '5020'
+      APP_URL: http://localhost:5020
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/eyego
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/eyego
+      REDIS_URL: redis://localhost:6379
+      PAYMENT_PROVIDER: mock
+      # Placeholders for a throwaway database, nothing real.
+      JWT_ACCESS_SECRET: test-access-secret-not-for-production-000
+      JWT_REFRESH_SECRET: test-refresh-secret-not-for-production-000
+      ADMIN_SECRET_KEY: test-admin-key-not-for-production
+      PAYSTACK_SECRET_KEY: sk_test_placeholder
+      PAYSTACK_PUBLIC_KEY: pk_test_placeholder
+      AT_API_KEY: placeholder
+      AT_USERNAME: sandbox
+      CLOUDINARY_CLOUD_NAME: placeholder
+      CLOUDINARY_API_KEY: placeholder
+      CLOUDINARY_API_SECRET: placeholder
+      MAPBOX_SECRET_TOKEN: ${{ secrets.MAPBOX_PUBLIC_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+        working-directory: eyego-api
+      - name: Migrations build the database, and match schema.prisma
+        working-directory: eyego-api
+        run: |
+          npx prisma migrate deploy
+          npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+      - name: Start the API
+        working-directory: eyego-api
+        run: |
+          nohup npm start > "$RUNNER_TEMP/api.log" 2>&1 &
+          for _ in $(seq 1 60); do curl -sf http://localhost:5020/health >/dev/null && exit 0; sleep 2; done
+          tail -50 "$RUNNER_TEMP/api.log"; exit 1
+      - run: node scripts/e2e/run-all.mjs
+      - if: failure()
+        run: tail -150 "$RUNNER_TEMP/api.log"

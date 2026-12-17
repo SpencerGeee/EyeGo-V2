@@ -94,7 +94,7 @@ jobs:
         run: npx prisma generate
 
       # money-guards.test.js compiles packages/api and runs it on the apps' zod 4
-      # (the API pins zod 3). Both normally come from the monorepo root install,
+      # (the API has its own copy). Both normally come from the monorepo root install,
       # which this job does not do.
       - name: TypeScript and the apps' zod for money-guards.test.js
         run: |
@@ -138,7 +138,6 @@ jobs:
 
       - name: Audit dependencies
         run: npm audit --audit-level=high
-        continue-on-error: true  # non-blocking until audit is clean
 
   deploy-staging:
     name: Deploy to Staging
