@@ -663,3 +663,11 @@ Rejected:
 - Touching useDriverLocation or auth refresh for these symptoms.
 - Another full rerun to test a GPS harness guess.
 Open: GPS probe job; verify #8 #1 and SE layout findings.
+
+## 2026-12-17 [saved]
+Goal: Get every Android scripted suite green on one build.
+Decisions:
+- Sticky keyboard footers stay in normal flow, with bottomOffset = measured footer height; absolute ones vanish from Android's accessibility tree.
+- Root Stack.Screen names must match a route file or group layout; wrong names silently ignore their options.
+Rejected: working around the missing Submit button in the test flow; it was an app bug.
+Open: real-phone GPS check; push and Paystack untested with real keys.

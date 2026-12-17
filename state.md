@@ -3,13 +3,11 @@
 ## Current Goal
 Android scripted suites (Maestro, eyego-testers) all green: core-ride, things-wrong-a, things-wrong-a2, then -b, group. GPS on iOS sim deferred (real-phone check before launch).
 
-## NOW (2026-12-16)
-- User away, full permission: fix, push, rerun until green.
-- FINAL SWEEP on f47bc972e9ed550473097e3287c28c14d4037be4: group run builds the APKs, then b2, a, a2, b, core-ride via apks_from_run. On 61d9f10: core-ride, a, b GREEN; b2 step 25, group step 21, a2 step 9 red, all fixed since.
-- App fixes pushed: 32d6d28 (geocoding axios = status-0 crash; End trip here fresh GPS, proven), a7f09ea (swipe label wraps), 61d9f10 (driver trip screen dangerouslySingular = Back dead; bus page map refits on load).
-- group suite: steps after seat booking never run yet (walk-up, scheduled).
-- Harness: end-here checked by DB, re-swipe when dropped, chat typed in pieces.
-- PC crawls: orphan msys processes (uname/dirname/cygpath/sed/sh from 12-15 sessions) spin at 100% CPU. gh must run at High priority (scratchpad g.ps1).
+## NOW (2026-12-17)
+- ALL 7 Android suites GREEN on 3b4cded2822511628c9c7afe796af846beb80a05 (harness e2ec766): b2 50036551551, group 50039116509, core-ride 50039131783, a 50039146128, a2 50039160479, b 50039174996, smoke 50039190499.
+- Fixed today: c2b9052 rider report form (absolute footer in KeyboardStickyView hid text box + dropped Submit from a11y tree); 3b4cded driver onboarding options used wrong route name, 4 dead Stack.Screen entries.
+- PC low on RAM: background waits get killed; poll in foreground. Orphan msys processes slow everything; g.ps1 runs gh at High priority.
+- LEFT: real-phone checks before launch (driver GPS + native puck, iOS); Firebase + Paystack are mocked in the harness, so push and real payments are untested there.
 
 ## Fixed 2026-12-15
 - 03f3ae2 Pass button moved when armed (note under it), confirm tap missed.
