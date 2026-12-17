@@ -546,7 +546,7 @@ export default function SOSScreen() {
                   accessibilityRole="button"
                   style={[styles.safeBtn, { borderColor: colors.primary }]}
                 >
-                  <Text style={[styles.safeBtnText, { color: colors.primary }]}>Add a trusted contact</Text>
+                  <Text style={[styles.safeBtnText, { color: colors.primary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Add a trusted contact</Text>
                 </Pressable>
               ) : null}
               {markedSafe ? (
@@ -559,7 +559,7 @@ export default function SOSScreen() {
                   accessibilityLabel="I'm safe now. Tell the safety team"
                   style={[styles.safeBtn, { borderColor: colors.outline }, markingSafe && { opacity: 0.6 }]}
                 >
-                  <Text style={styles.safeBtnText}>{markingSafe ? 'Telling the team…' : "I'm safe now"}</Text>
+                  <Text style={styles.safeBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{markingSafe ? 'Telling the team…' : "I'm safe now"}</Text>
                 </Pressable>
               )}
             </View>

@@ -250,6 +250,8 @@ router.post('/topup', idempotency, async (req, res) => {
   if (!Number.isInteger(amountPesewas) || amountPesewas <= 0) {
     throw new AppError('Amount must be greater than 0', 400, 'INVALID_AMOUNT');
   }
+  // Same floor as the driver top-up (wallet.routes.js).
+  if (amountPesewas < 100) throw new AppError('The smallest top-up is GH₵1', 400, 'INVALID_AMOUNT');
 
   const user = await prisma.user.findUnique({ where: { id: req.user.userId } });
   if (!user) throw new AppError('User not found', 404);
