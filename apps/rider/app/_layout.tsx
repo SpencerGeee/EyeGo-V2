@@ -43,7 +43,7 @@ import { configureApiClient, configureSocket, refreshSocketAuth, setApiBaseUrl, 
 import { getStoredApiUrl } from '../stores/api.store';
 import { useTripStore } from '../stores/trip.store';
 import { useColors } from '../utils/useColors';
-import { Text, ColorsProvider, AppBackground, AmbientRotationProvider, MorphProvider, FrameHealthBadge, enableSmoothNavigation, SmoothNavigationProvider, smoothScreenLayout , NoticeHost, OverlayPortal, OfflineBanner } from '@eyego/ui';
+import { Text, ColorsProvider, AppBackground, AmbientRotationProvider, MorphProvider, FrameHealthBadge, enableSmoothNavigation, SmoothNavigationProvider, smoothScreenLayout , NoticeHost, OverlayPortal, OfflineBanner, installFatalGuard } from '@eyego/ui';
 import { Ionicons } from '@expo/vector-icons';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ReleaseGateHost } from '../components/ReleaseGateHost';
@@ -330,18 +330,9 @@ export default function RootLayout() {
     JetBrainsMono_700Bold,
   });
 
-  // RC2: Catch unhandled fatal errors in production (dev is handled above at module level)
-  // BUGFIX: Captures to Sentry instead of console.error (which doesn't help prod users)
+  // RC2: unhandled fatal errors in production (dev is handled above at module level)
   useEffect(() => {
-    if (!__DEV__ && GlobalErrorUtils.ErrorUtils) {
-      const previousHandler = GlobalErrorUtils.ErrorUtils.getGlobalHandler();
-      GlobalErrorUtils.ErrorUtils.setGlobalHandler((error: any, isFatal: any) => {
-        if (isFatal) {
-          captureException(error, { isFatal: true, source: 'globalHandler' });
-        }
-        if (previousHandler) previousHandler(error, isFatal);
-      });
-    }
+    installFatalGuard((error) => captureException(error, { isFatal: true, source: 'globalHandler' }));
   }, []);
 
   useEffect(() => {

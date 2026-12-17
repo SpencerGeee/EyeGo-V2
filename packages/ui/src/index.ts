@@ -200,3 +200,4 @@ export type { SheetContentProps, SheetSectionsProps } from './shell/sheetSlot';
 export { useBiometricGate, BiometricLock } from './security/BiometricGate';
 export { WaitingMeter } from './WaitingMeter';
 export type { WaitingMeterProps } from './WaitingMeter';
+export { installFatalGuard } from './fatalGuard';

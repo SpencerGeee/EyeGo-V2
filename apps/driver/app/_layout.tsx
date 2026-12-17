@@ -12,7 +12,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NetworkReporter } from '../components/NetworkReporter';
-import { ColorsProvider, AppBackground, AmbientRotationProvider, MorphProvider, FrameHealthBadge, enableSmoothNavigation, SmoothNavigationProvider, smoothScreenLayout , NoticeHost, OverlayPortal, OfflineBanner } from '@eyego/ui';
+import { ColorsProvider, AppBackground, AmbientRotationProvider, MorphProvider, FrameHealthBadge, enableSmoothNavigation, SmoothNavigationProvider, smoothScreenLayout , NoticeHost, OverlayPortal, OfflineBanner, installFatalGuard } from '@eyego/ui';
 import { ReleaseGateHost } from '../components/ReleaseGateHost';
 import {
   useFonts,
@@ -45,6 +45,7 @@ import { beatPresenceNow } from '../hooks/useDriverLocation';
 
 // Initialize crash/error tracking as early as possible (no-op without DSN)
 initSentry();
+installFatalGuard((error) => captureException(error, { isFatal: true, source: 'globalHandler' }));
 
 // Show notifications as banners while the app is in the foreground
 Notifications.setNotificationHandler({
