@@ -79,6 +79,8 @@ export default function DriverLocationPickerScreen() {
   /** The last settled query, so an empty list can say so rather than render nothing. */
   const [searchedFor, setSearchedFor] = useState<string | null>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchSeq = useRef(0);
+  const [searchFailed, setSearchFailed] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -154,6 +156,7 @@ export default function DriverLocationPickerScreen() {
    */
   const handleSearch = useCallback((text: string) => {
     setQuery(text);
+    const seq = ++searchSeq.current; // latest query wins, not the slowest answer
     if (searchTimer.current) clearTimeout(searchTimer.current);
     if (text.trim().length < 2) {
       setSuggestions([]);
@@ -163,15 +166,12 @@ export default function DriverLocationPickerScreen() {
     }
     searchTimer.current = setTimeout(async () => {
       setIsSearching(true);
-      try {
-        const results = await searchPlaces(text, 8);
-        setSuggestions(results);
-        setSearchedFor(text.trim());
-      } catch {
-        setSuggestions([]);
-      } finally {
-        setIsSearching(false);
-      }
+      const results = await searchPlaces(text, 8).catch(() => null);
+      if (seq !== searchSeq.current) return;
+      setSuggestions(results ?? []);
+      setSearchFailed(results === null);
+      setSearchedFor(text.trim());
+      setIsSearching(false);
     }, 300);
   }, []);
 
@@ -269,7 +269,9 @@ export default function DriverLocationPickerScreen() {
               <View style={styles.suggestionRow}>
                 <Ionicons name="alert-circle-outline" size={16} color={colors.onSurfaceVariant} />
                 <Text style={styles.suggestionText} numberOfLines={2}>
-                  No places match “{searchedFor}” — try just the name, or drag the pin to the spot.
+                  {searchFailed
+                    ? 'Place search is not answering. Check your connection and try again, or drag the pin to the spot.'
+                    : `No places match “${searchedFor}” — try just the name, or drag the pin to the spot.`}
                 </Text>
               </View>
             </View>

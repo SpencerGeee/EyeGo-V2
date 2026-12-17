@@ -166,7 +166,7 @@ function photonToResult(f: PhotonFeature): GeocodeResult | null {
 }
 
 /**
- * Backend geocoding proxy (`/v1/geo`). Returns [] on any failure so the OSM
+ * Backend geocoding proxy (`/v1/geo`). Returns null on any failure so the OSM
  * providers below still answer — a rider must never get an empty search box
  * because our own API blipped.
  */
@@ -174,13 +174,14 @@ async function searchViaApi(
   query: string,
   limit: number,
   bias: { lat: number; lon: number },
-): Promise<GeocodeResult[]> {
+): Promise<GeocodeResult[] | null> {
   try {
     const { data } = await apiClient.get('/geo/search', {
       params: { q: query, limit, lat: bias.lat, lng: bias.lon },
       timeout: REQUEST_TIMEOUT_MS,
     });
     const rows = Array.isArray(data?.data) ? data.data : [];
+    if (rows.length === 0 && data?.meta?.providersFailed) return null;
     return rows
       .filter((r: any) => Number.isFinite(r?.latitude) && Number.isFinite(r?.longitude) && r?.name)
       .map((r: any) => ({
@@ -194,7 +195,7 @@ async function searchViaApi(
         longitude: r.longitude,
       }));
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -203,15 +204,16 @@ function dedupeKey(r: GeocodeResult): string {
   return `${r.latitude.toFixed(4)},${r.longitude.toFixed(4)}`;
 }
 
-async function searchPhoton(query: string, limit: number, bias: { lat: number; lon: number }): Promise<GeocodeResult[]> {
+async function searchPhoton(query: string, limit: number, bias: { lat: number; lon: number }): Promise<GeocodeResult[] | null> {
   const data = await fetchJson(
     `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=${limit}&lang=en&lat=${bias.lat}&lon=${bias.lon}`,
   );
+  if (data === null) return null;
   const features: PhotonFeature[] = Array.isArray(data?.features) ? data.features : [];
   return features.map(photonToResult).filter((r): r is GeocodeResult => r !== null);
 }
 
-async function searchNominatim(query: string, limit: number, bias: { lat: number; lon: number }): Promise<GeocodeResult[]> {
+async function searchNominatim(query: string, limit: number, bias: { lat: number; lon: number }): Promise<GeocodeResult[] | null> {
   // A ~1.5° box around the bias point ranks nearby hits first WITHOUT the hard
   // `countrycodes` filter that was silently dropping valid places, because
   // `bounded=0` keeps out-of-box matches instead of discarding them.
@@ -220,6 +222,7 @@ async function searchNominatim(query: string, limit: number, bias: { lat: number
     `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}` +
       `&format=json&limit=${limit}&addressdetails=1&namedetails=1&viewbox=${viewbox}&bounded=0`,
   );
+  if (data === null) return null;
   if (!Array.isArray(data)) return [];
   return (data as NominatimResult[])
     .map((r) => {
@@ -280,8 +283,9 @@ function byProximity(results: GeocodeResult[], bias: { lat: number; lon: number 
  * Forward geocode: free-text query → places, ranked by distance from `near`.
  *
  * Every provider is queried in parallel and merged; whichever answers first in
- * the result array wins on ties. Never throws — an unreachable provider
- * contributes nothing instead of blanking the list. If the exact phrase finds
+ * the result array wins on ties. An unreachable provider contributes nothing
+ * instead of blanking the list; it THROWS only when not one source could be
+ * asked, because "no such place" would then be a guess. If the exact phrase finds
  * nothing anywhere, the query is relaxed once and the whole chain re-run.
  */
 export async function searchPlaces(
@@ -303,16 +307,17 @@ export async function searchPlaces(
     // token is a secret so that call has to be server-side; see
     // eyego-api/src/modules/geo.
     const proxied = await searchViaApi(q, limit, bias);
-    if (proxied.length > 0) return proxied;
+    if (proxied && proxied.length > 0) return proxied;
 
     const [photon, nominatim] = await Promise.all([
-      searchPhoton(q, limit, bias).catch(() => []),
-      searchNominatim(q, limit, bias).catch(() => []),
+      searchPhoton(q, limit, bias).catch(() => null),
+      searchNominatim(q, limit, bias).catch(() => null),
     ]);
+    if (!proxied && !photon && !nominatim) throw new Error('Place search is unavailable');
 
     const seen = new Set<string>();
     const merged: GeocodeResult[] = [];
-    for (const r of [...photon, ...nominatim]) {
+    for (const r of [...(photon ?? []), ...(nominatim ?? [])]) {
       if (!withinGhana(r)) continue;
       const key = dedupeKey(r);
       if (seen.has(key)) continue;

@@ -79,11 +79,12 @@ function primaryName(r: NominatimResult): string {
 const keyFor = (lat: number, lng: number) =>
   Math.round(lat * 1e5) * 1e5 + Math.round(lng * 1e5);
 
-/** Forward geocode: free-text query → up to `limit` Ghana places. */
+/** Forward geocode: free-text query → up to `limit` Ghana places. Throws when nothing could be asked. */
 export async function searchPlaces(query: string, limit = 6): Promise<GeocodeResult[]> {
   const trimmed = query.trim();
   if (trimmed.length < 2) return [];
 
+  let asked = false;
   try {
     const { data } = await apiClient.get('/geo/search', {
       params: { q: trimmed, limit },
@@ -100,6 +101,7 @@ export async function searchPlaces(query: string, limit = 6): Promise<GeocodeRes
         longitude: r.longitude,
       }));
     if (mapped.length > 0) return mapped;
+    asked = !data?.meta?.providersFailed;
   } catch {
     // fall through to OSM — a blip in our own API must not empty the list
   }
@@ -119,7 +121,8 @@ export async function searchPlaces(query: string, limit = 6): Promise<GeocodeRes
         longitude: parseFloat(r.lon),
       }))
       .filter((r) => Number.isFinite(r.latitude) && Number.isFinite(r.longitude));
-  } catch {
+  } catch (err) {
+    if (!asked) throw err;
     return [];
   }
 }

@@ -1,9 +1,9 @@
 import '../global.css';
 import '../i18n';
-import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useRef, useCallback, useMemo, useSyncExternalStore } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '../i18n';
-import { Stack, useRootNavigationState, useRouter, useSegments, type Href } from 'expo-router';
+import { Stack, useNavigationContainerRef, useRouter, useSegments, type Href } from 'expo-router';
 import { ThemeProvider, DarkTheme, type Theme } from '@react-navigation/native';
 import { SplashAnimation } from '../components/SplashAnimation';
 import { StatusBar } from 'expo-status-bar';
@@ -440,11 +440,17 @@ export default function RootLayout() {
   // Guard: once storage has loaded, if user is not authenticated and not already
   // on a public screen, redirect to phone auth. This catches the case where
   // React Navigation restores a cached (tabs) state while the session is invalid.
-  // Not before the root Stack exists: this layout returns null until the fonts
-  // load, and a replace() then threw "Attempted to navigate before mounting the
-  // Root Layout component", fatal in a release build (driver crashed at sign-in,
-  // Android things-wrong-a 49414318812).
-  const navReady = !!useRootNavigationState()?.key;
+  // Nothing may navigate before the container is ready and this layout's Stack is
+  // mounted: expo-router throws "Attempted to navigate before mounting the Root
+  // Layout component", fatal in a release build. useRootNavigationState().key is
+  // set too early to tell (crash at launch, Android 50058533114); this is the
+  // same isReady() the router itself checks.
+  const navRef = useNavigationContainerRef();
+  const navReady =
+    useSyncExternalStore(
+      useCallback((cb: () => void) => navRef.addListener('ready' as never, cb), [navRef]),
+      () => navRef.isReady(),
+    ) && fontsLoaded;
   useEffect(() => {
     if (isLoading || !navReady) return;
     const inPublicArea = segments[0] === '(auth)' || segments[0] === '(onboarding)';
@@ -462,7 +468,8 @@ export default function RootLayout() {
 
   // Handle notification tap → deep link + foreground banner
   useEffect(() => {
-    if (isExpoGo) return;
+    // A tap that launched the app is replayed once the listener is added.
+    if (isExpoGo || !navReady) return;
     try {
       const Notifications = require('expo-notifications');
 
@@ -549,7 +556,7 @@ export default function RootLayout() {
     } catch (e) {
       console.warn('[Notifications] Error in response listener:', e);
     }
-  }, [router, showInAppBanner]);
+  }, [router, showInAppBanner, navReady]);
 
   /**
    * EVERY LINK THIS APP PUBLISHES HAS TO LAND SOMEWHERE.
@@ -568,6 +575,8 @@ export default function RootLayout() {
    * navigates somewhere arbitrary is worse than one that does nothing.
    */
   useEffect(() => {
+    // Too early, push() throws and the link that opened the app is lost.
+    if (!navReady) return;
     const handleUrl = ({ url }: { url: string }) => {
       try {
         const parsed = Linking.parse(url);
@@ -604,7 +613,7 @@ export default function RootLayout() {
     // Handle links while app is running
     const sub = Linking.addEventListener('url', handleUrl);
     return () => sub.remove();
-  }, [router]);
+  }, [router, navReady]);
 
   // React Navigation theme — the LAST line of defense behind every screen.
   // Without this, expo-router falls back to the default light theme and any

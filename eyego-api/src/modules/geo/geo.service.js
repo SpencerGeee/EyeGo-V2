@@ -24,6 +24,18 @@ const { realisticDurationMin } = require('../../utils/geo');
 const DEFAULT_PROXIMITY = { lng: -0.187, lat: 5.6037 };
 
 const SEARCH_TIMEOUT_MS = 6000;
+
+/**
+ * The free OSM servers are shared, rate-limited and sometimes stall. Every search
+ * waits for every provider, so one stalled server made each keystroke take 6 s
+ * although Mapbox had answered (Android run 50058576960). Shorter leash, and a
+ * provider that just failed sits out the next 30 s.
+ * ponytail: per process; move to Redis if the API runs on many instances.
+ */
+const FREE_SEARCH_TIMEOUT_MS = 2500;
+const FREE_REST_MS = 30_000;
+const restUntil = { photon: 0, nominatim: 0 };
+const resting = (name) => Date.now() < restUntil[name];
 const DIRECTIONS_TIMEOUT_MS = 8000;
 
 /**
@@ -204,11 +216,12 @@ async function searchboxSuggest(query, limit, proximity, country) {
  * just with OSM-only coverage.
  */
 async function photonSearch(query, limit, proximity) {
+  if (resting('photon')) return null;
   try {
     const { data } = await axios.get('https://photon.komoot.io/api/', {
       params: { q: query, limit, lang: 'en', lat: proximity.lat, lon: proximity.lng },
       headers: { 'User-Agent': 'EyeGo/2.0 (eyego.app)' },
-      timeout: SEARCH_TIMEOUT_MS,
+      timeout: FREE_SEARCH_TIMEOUT_MS,
     });
     const features = Array.isArray(data?.features) ? data.features : [];
     return features
@@ -237,6 +250,7 @@ async function photonSearch(query, limit, proximity) {
       .filter(Boolean);
   } catch (err) {
     // null (not []) so searchOnce can tell "provider down" from "no such place".
+    restUntil.photon = Date.now() + FREE_REST_MS;
     logger.warn(`Photon search failed for "${query}": ${err.message}`);
     return null;
   }
@@ -251,6 +265,7 @@ async function photonSearch(query, limit, proximity) {
  * it cannot be the only POI source for this market.
  */
 async function nominatimSearch(query, limit, proximity, country) {
+  if (resting('nominatim')) return null;
   try {
     const { data } = await axios.get('https://nominatim.openstreetmap.org/search', {
       params: {
@@ -261,7 +276,7 @@ async function nominatimSearch(query, limit, proximity, country) {
         limit,
       },
       headers: { 'User-Agent': 'EyeGo/2.0 (eyego.app)' },
-      timeout: SEARCH_TIMEOUT_MS,
+      timeout: FREE_SEARCH_TIMEOUT_MS,
     });
     if (!Array.isArray(data)) return [];
     return data
@@ -285,6 +300,7 @@ async function nominatimSearch(query, limit, proximity, country) {
       })
       .filter(Boolean);
   } catch (err) {
+    restUntil.nominatim = Date.now() + FREE_REST_MS;
     logger.warn(`Nominatim search failed for "${query}": ${err.message}`);
     return null;
   }

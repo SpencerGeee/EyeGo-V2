@@ -1,8 +1,8 @@
 import '../global.css';
-import React, { useEffect, useRef, useCallback, Component, useState } from 'react';
+import React, { useEffect, useRef, useCallback, Component, useState, useSyncExternalStore } from 'react';
 import { SplashAnimation } from '../components/SplashAnimation';
 import { Platform, View, Pressable, Text as RNText, StyleSheet, AppState, Animated } from 'react-native';
-import { Stack, useRootNavigationState, useRouter, useSegments } from 'expo-router';
+import { Stack, useNavigationContainerRef, useRouter, useSegments } from 'expo-router';
 import * as Updates from 'expo-updates';
 import { onlineManager } from '@tanstack/react-query';
 import NetInfo from '@react-native-community/netinfo';
@@ -348,8 +348,22 @@ export default function RootLayout() {
     };
   }, [isLoggedIn]);
 
+  // Nothing may navigate before the container is ready and this layout's Stack is
+  // mounted: expo-router throws "Attempted to navigate before mounting the Root
+  // Layout component", fatal in a release build. useRootNavigationState().key is
+  // set too early to tell (crash at launch, Android 50058533114); this is the
+  // same isReady() the router itself checks.
+  const navRef = useNavigationContainerRef();
+  const navReady =
+    useSyncExternalStore(
+      useCallback((cb: () => void) => navRef.addListener('ready' as never, cb), [navRef]),
+      () => navRef.isReady(),
+    ) && fontsLoaded;
+
   // Handle notification taps — navigate to the relevant screen
   useEffect(() => {
+    // Too early, push() throws and the tap that launched the app is lost.
+    if (!navReady) return;
     /**
      * ── A TAP THAT *LAUNCHED* THE APP HAD NOWHERE TO LAND ──────────────────
      *
@@ -459,7 +473,7 @@ export default function RootLayout() {
       .then((last) => { if (last && !cancelled) handleOnce(last); })
       .catch(() => {});
     return () => { cancelled = true; sub.remove(); };
-  }, [router]);
+  }, [router, navReady]);
 
   // Foreground notification handler — shows in-app banner when push arrives while app is open
   useEffect(() => {
@@ -676,11 +690,6 @@ export default function RootLayout() {
     return () => sub.remove();
   }, [isLoggedIn]);
 
-  // Not before the root Stack exists: this layout returns null until the fonts
-  // load, and a replace() then threw "Attempted to navigate before mounting the
-  // Root Layout component", fatal in a release build (driver crashed at sign-in,
-  // Android things-wrong-a 49414318812).
-  const navReady = !!useRootNavigationState()?.key;
   useEffect(() => {
     if (isLoading || !navReady) return;
     const inAuth = segments[0] === '(auth)';

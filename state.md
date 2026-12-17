@@ -9,6 +9,11 @@ Android scripted suites (Maestro, eyego-testers) all green: core-ride, things-wr
 - PC low on RAM: background waits get killed; poll in foreground. Orphan msys processes slow everything; g.ps1 runs gh at High priority.
 - LEFT: real-phone checks before launch (driver GPS + native puck, iOS); Firebase + Paystack are mocked in the harness, so push and real payments are untested there.
 
+## AGENT RUNS (2026-12-17, user asked for all suites)
+- 7 runs, agent=true, sonnet, app 3b4cded, harness f44ff26, own focus each (briefs/eyego-android-explore.md): smoke 50058326674, core-ride 50058407503, a 50058455723, a2 50058492957, b 50058533114, b2 50058576960, group 50058627301.
+- Green run does NOT prove the agent worked: agent.sh always exits 0. Check report.md / findings.json / agent-errors.txt in each results zip.
+- Next: fetch + decrypt (old scratchpad fetch.sh logic = scripts/collect.sh), verify findings against screenshots and code, fix, push, rerun the scripted suites (agent off).
+
 ## Fixed 2026-12-15
 - 03f3ae2 Pass button moved when armed (note under it), confirm tap missed.
 - b68c50d driver cash figure omitted waiting fee; rider Home preview map (SurfaceView) painted over trip screen on Android -> androidView texture.

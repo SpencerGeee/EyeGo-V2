@@ -118,6 +118,9 @@ export default function PlacePickerScreen() {
    *  the "no matches" row, which must never show while the rider is still typing. */
   const [searchedFor, setSearchedFor] = useState<string | null>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Answers overlap: a slow one for "Oxfor" landed after "Oxford Street" and won.
+  const searchSeq = useRef(0);
+  const [searchFailed, setSearchFailed] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -242,6 +245,7 @@ export default function PlacePickerScreen() {
   // surfaces the nearby one rather than an alphabetical national list.
   const handleSearch = useCallback((text: string) => {
     setQuery(text);
+    const seq = ++searchSeq.current;
     if (searchTimer.current) clearTimeout(searchTimer.current);
     if (text.trim().length < 2) {
       setSuggestions([]);
@@ -256,8 +260,10 @@ export default function PlacePickerScreen() {
         text,
         8,
         near ? { longitude: near[0], latitude: near[1] } : null,
-      );
-      setSuggestions(results);
+      ).catch(() => null);
+      if (seq !== searchSeq.current) return;
+      setSuggestions(results ?? []);
+      setSearchFailed(results === null);
       // Remember what the (settled) query was, so an empty result set can be
       // reported as "no matches for X" rather than silently rendering nothing.
       setSearchedFor(text.trim());
@@ -396,14 +402,16 @@ export default function PlacePickerScreen() {
                 <Ionicons name="alert-circle-outline" size={16} color={colors.onSurfaceVariant} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.suggestionText} numberOfLines={2}>
-                    No places match “{searchedFor}”
+                    {searchFailed ? 'Place search is not answering' : `No places match “${searchedFor}”`}
                   </Text>
                   <Text style={styles.suggestionSub} numberOfLines={2}>
-                    Try just the name (e.g. “IPMC”), or drag the pin to the exact spot.
+                    {searchFailed
+                      ? 'Check your connection and try again, or drag the pin to the exact spot.'
+                      : 'Try just the name (e.g. “IPMC”), or drag the pin to the exact spot.'}
                   </Text>
                 </View>
               </View>
-              <Pressable
+              {!searchFailed && <Pressable
                 style={[styles.suggestionRow, styles.helpRow]}
                 onPress={reportMissingPlace}
                 accessibilityRole="button"
@@ -419,7 +427,7 @@ export default function PlacePickerScreen() {
                   </Text>
                 </View>
                 <Ionicons name="chevron-forward" size={16} color={colors.primary} />
-              </Pressable>
+              </Pressable>}
             </View>
           )}
           {/*
