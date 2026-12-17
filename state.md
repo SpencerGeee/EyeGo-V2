@@ -6,8 +6,8 @@ Android scripted suites (Maestro, eyego-testers) all green: core-ride, things-wr
 ## NOW (2026-12-17, evening)
 - All 7 suites have had a green run WITH an agent: smoke 50058326674, a 50058455723, group 50058627301 (app 3b4cded); a2 50084653590, core-ride 50090978118, b 50090991964, b2 50091829715 (app 4450608).
 - Findings checked against screens + code; real ones fixed in 08583a7 and ee95f7e. API CI green on both.
-- SCRIPTED RERUN on ee95f7e (agent off): core-ride 50115200863, things-wrong-a 50118304683, things-wrong-a2 50118320860, things-wrong-b 50118335542, things-wrong-b2 50118349849, group 50118363119, smoke 50118381057. Check results first.
-- OPEN, cause unknown: rider blank white screen after a driver no-show (50058492957, seen once, not since). 4450608 = installFatalGuard (JS) + expo-updates patch (native crash instead of white). Look for `[FatalGuard]` in rider logcat; the phone log is 16 MB now.
+- ALL 7 GREEN on ee95f7e (agent off): core-ride 50115200863, things-wrong-a 50118304683, things-wrong-a2 50118320860, things-wrong-b 50118335542, things-wrong-b2 50118349849, group 50118363119, smoke 50118381057.
+- OPEN, cause unknown: rider blank white screen after a driver no-show (50058492957, seen once, not since). 4450608 = installFatalGuard (JS) + expo-updates patch (native crash instead of white). Look for `[FatalGuard]` in results `rider-js-errors.log` (whole-run error log since harness 6312ce6, checked by smoke 50125768097).
 - PC low on RAM: poll in foreground, one download at a time (fetch.sh resumes).
 
 ## Fixed from the agent runs
