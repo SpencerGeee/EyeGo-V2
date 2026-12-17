@@ -100,7 +100,7 @@ jobs:
         run: |
           npm install --no-save typescript@5.9.2
           mkdir -p ../node_modules/zod
-          tar xzf "$(npm pack zod@4.4.3 --silent)" -C ../node_modules/zod --strip-components=1
+          tar xzf "$(npm pack zod@4.6.7 --silent)" -C ../node_modules/zod --strip-components=1
 
       - name: Push schema to test DB
         run: npx prisma db push --skip-generate
