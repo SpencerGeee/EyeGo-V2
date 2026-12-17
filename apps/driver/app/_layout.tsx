@@ -818,23 +818,7 @@ export default function RootLayout() {
             options={detailPush}
           />
           <Stack.Screen
-            name="(profile)/payout-account"
-            options={detailPush}
-          />
-          <Stack.Screen
-            name="(profile)/account-deletion"
-            options={detailPush}
-          />
-          <Stack.Screen
-            name="(profile)/terms"
-            options={detailPush}
-          />
-          <Stack.Screen
-            name="(profile)/privacy"
-            options={detailPush}
-          />
-          <Stack.Screen
-            name="(onboarding)"
+            name="(onboarding)/index"
             options={{ animation: 'fade', gestureEnabled: false, contentStyle: TRANSPARENT_CONTENT }}
           />
           <Stack.Screen
