@@ -64,6 +64,7 @@ export default function DisputeScreen() {
   );
   const [description, setDescription] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [footerHeight, setFooterHeight] = useState(112);
   // A lost item goes to the DRIVER (lost-item flow), not into the review queue.
   const isLostItem = selectedType === ISSUE_TYPES[0].label;
 
@@ -200,7 +201,8 @@ export default function DisputeScreen() {
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        bottomOffset={24}
+        // Clear the footer that rides the keyboard, or it covers the text being typed (as on rate-tip).
+        bottomOffset={footerHeight + spacing.base}
       >
         {openTicket ? (
           <Pressable
@@ -316,7 +318,10 @@ export default function DisputeScreen() {
 
       {/* Fixed bottom CTA — rides the keyboard while the description box is focused */}
       <KeyboardStickyView>
-        <View style={styles.footer}>
+        <View
+          style={styles.footer}
+          onLayout={(e) => setFooterHeight(Math.round(e.nativeEvent.layout.height))}
+        >
           <Button
             label={disputeMutation.isPending ? 'Submitting...' : 'Submit Report'}
             onPress={handleSubmit}
@@ -351,7 +356,7 @@ const makeStyles = (colors: Colors) =>
     scroll: {
       paddingHorizontal: spacing['2xl'],
       paddingTop: spacing.sm,
-      paddingBottom: 140,
+      paddingBottom: spacing['2xl'],
     },
     title: { color: colors.onSurface, marginBottom: spacing.sm },
     subtitle: { color: colors.onSurfaceVariant, marginBottom: spacing['2xl'], maxWidth: '90%' },
@@ -452,11 +457,9 @@ const makeStyles = (colors: Colors) =>
       letterSpacing: 0.6,
       color: colors.outline,
     },
+    // In flow: absolute gave the sticky parent zero height, and Android drops
+    // a button outside its parent from the accessibility tree (run 49844802711).
     footer: {
-      position: 'absolute',
-      bottom: 0,
-      left: 0,
-      right: 0,
       paddingHorizontal: spacing['2xl'],
       paddingTop: spacing.base,
       paddingBottom: spacing['2xl'],

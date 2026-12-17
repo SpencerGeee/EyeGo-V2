@@ -645,3 +645,21 @@ Rerun 46902192220: 24 findings, step 10 of 12 (205 min cap).
 - Offer gets drop-off AREA (neighbourhood), never the street; pickup road km/ETA from the geometry follow-up.
 - Receipt tip was hardcoded 0; now sums SUCCESS TIP transactions. Retry re-quoted after clearRideState wiped Doorstep -> new lock key -> new price.
 Rejected: server-side arrive/complete distance guards (#15/#20 were the frozen GPS; brief now says drive all the way).
+
+## 2026-12-04 [saved]
+Goal: Check agent rerun 47210393943; locate the driver GPS freeze blocker.
+Decisions:
+- Root lead for frozen tracking: trip screen never passes isOnTrip:true, so the pause-proof bg task never runs.
+- Last run's receipt/rating fix verified working on device sims.
+Rejected: blaming the simulator env for the frozen puck again; status-bar arrow vanishing points at the app.
+Open: fix #6 + 15 other findings, then rerun core-ride.
+
+## 2026-12-08 18:10 [saved]
+Goal: Diagnose run 48077077300 tracking freeze and relaunch sign-out.
+Decisions:
+- Relaunch sign-out is harness-only: unsigned sim build has no Keychain, SecureStore never persists.
+- GPS freeze is simulator locationd replaying first point; test fixes in a short probe job, not 3.5 h reruns.
+Rejected:
+- Touching useDriverLocation or auth refresh for these symptoms.
+- Another full rerun to test a GPS harness guess.
+Open: GPS probe job; verify #8 #1 and SE layout findings.
