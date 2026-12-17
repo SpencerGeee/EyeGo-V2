@@ -50,6 +50,8 @@ export default function SOSScreen() {
   const { driverLocation } = useRideStore(useShallow((s) => ({ driverLocation: s.driverLocation })));
 
   const [alertSent, setAlertSent] = useState(false);
+  /** The server did not answer: the alert is queued, and the screen must not claim it arrived. */
+  const [alertQueued, setAlertQueued] = useState(false);
   // Who the SERVER texted: the contacts saved when the alert went out. A contact
   // added afterwards was never texted (run 48542700642 #21).
   const [textedContacts, setTextedContacts] = useState<{ phone?: string; name?: string }[]>([]);
@@ -274,14 +276,18 @@ export default function SOSScreen() {
         emergencyContactPhone: emergencyContact?.phone ?? undefined,
       };
 
-      // Attempt to broadcast emergency signal to backend API gateway
-      if (id && currentCoords) {
+      // With or without a position: an SOS with no GPS fix used to be dropped
+      // here while the screen said "Alert dispatched".
+      let delivered = true;
+      if (id) {
         await apiClient.post(`/trips/${id}/emergency`, sosData).catch(async (err) => {
+          delivered = false;
           // Log warning but allow SMS fallbacks to execute
           console.warn('[SOS] Backend notification failed, executing local fail-safe protocols.', err);
 
-          // Enqueue critical action for background/offline sync!
-          try {
+          // Enqueue critical action for background/offline sync! Once: pressing
+          // again tries the network again, not a second queued alert.
+          if (!alertQueued) try {
             const { offlineQueue } = require('../../../utils/offlineQueue');
             await offlineQueue.enqueue('SOS', `/trips/${id}/emergency`, 'POST', sosData);
           } catch (queueErr) {
@@ -290,8 +296,9 @@ export default function SOSScreen() {
         });
       }
 
-      setTextedContacts(contactsList);
-      setAlertSent(true);
+      setTextedContacts(delivered ? contactsList : []);
+      setAlertSent(delivered);
+      setAlertQueued(!delivered);
       setMarkedSafe(false);
       // Opens the location trail: from here the 10 s stream is a real incident
       // being followed, not a rider reading the page.
@@ -513,12 +520,14 @@ export default function SOSScreen() {
             <Ionicons name="shield-checkmark" size={34} color={colors.primary} />
           </View>
           <Text style={styles.reassureTitle}>
-            {alertSent ? 'Alert dispatched' : 'Your safety is our priority'}
+            {alertSent ? 'Alert dispatched' : alertQueued ? 'Alert not delivered yet' : 'Your safety is our priority'}
           </Text>
           <Text style={styles.reassureSub}>
             {alertSent
               ? // Honest: an URGENT ticket always lands; on-call SMS depends on the roster (#20).
-                `EyeGo safety has your alert and your live location (${coordsString}). If you are in danger, call ${emergencyNumber}.`
+                `EyeGo safety has your alert and ${currentCoords ? `your live location (${coordsString})` : 'your trip, but not your location'}. If you are in danger, call ${emergencyNumber}.`
+              : alertQueued
+                ? `We could not reach EyeGo safety. Call ${emergencyNumber} now if you are in danger. Your alert goes out as soon as you have signal, or press Send SOS to try again.`
               : 'Your live location is being monitored throughout this trip.'}
           </Text>
           {/* Who was told, and the way back down (run 48448317364 #5, #8). */}
@@ -526,7 +535,7 @@ export default function SOSScreen() {
             <View style={{ marginTop: spacing.md, gap: spacing.sm, alignSelf: 'stretch' }}>
               <Text style={styles.reassureSub}>
                 {textedContacts.length > 0
-                  ? `We also texted ${textedContacts.length === 1 ? (textedContacts[0].name || 'your trusted contact') : `your ${textedContacts.length} trusted contacts`}.`
+                  ? `We are also texting ${textedContacts.length === 1 ? (textedContacts[0].name || 'your trusted contact') : `your ${textedContacts.length} trusted contacts`}.`
                   : contactsList.length > 0
                     ? `${contactsList[0].name || 'Your new contact'} was added after the alert and has not been texted. Message them yourself.`
                     : 'You have no trusted contacts, so only EyeGo safety was told.'}

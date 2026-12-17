@@ -61,6 +61,7 @@ const paystack = require('../src/modules/payments/paystack.client');
 /** A driver row as the service selects it. Pesewas, always. */
 const driverRow = (over = {}) => ({
   walletBalancePesewas: 150_00,
+  payoutData: JSON.stringify({ type: 'momo', network: 'MTN', phone: '0240000001' }),
   name: 'Kwame',
   phone: '+233200000000',
   payoutHold: false,
@@ -136,6 +137,7 @@ describe('withdraw', () => {
 
   beforeEach(() => {
     mockDriver.findUnique.mockResolvedValue(driverRow());
+    paystack.resolvePayoutBankCode.mockResolvedValue({ bankCode: 'MTN', recipientType: 'mobile_money', accountNumber: '0240000001' });
     paystack.createTransferRecipient.mockResolvedValue({ recipient_code: 'RCP_1' });
     paystack.initiateTransfer.mockResolvedValue({ status: 'success', reference: 'trf_1' });
   });
@@ -159,5 +161,12 @@ describe('withdraw', () => {
 
   it('refuses an amount below the minimum', async () => {
     await expect(walletService.withdraw('d1', 1)).rejects.toThrow();
+  });
+
+  it('never guesses where to send it: no saved account, no debit', async () => {
+    mockDriver.findUnique.mockResolvedValue(driverRow({ payoutData: null }));
+    await expect(walletService.withdraw('d1', 25_00)).rejects.toMatchObject({ code: 'PAYOUT_ACCOUNT_REQUIRED' });
+    expect(mockDriver.updateMany).not.toHaveBeenCalled();
+    expect(paystack.createTransferRecipient).not.toHaveBeenCalled();
   });
 });

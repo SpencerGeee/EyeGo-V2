@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -106,11 +106,19 @@ export function SwipeToConfirm({
   const committed = useSharedValue(false);
   const locked = disabled || loading || confirmed;
 
+  const busy = useRef(false);
+  busy.current = loading || confirmed;
+
   const fire = useCallback(() => {
-    if (onConfirm() === false) {
+    const release = () => {
       committed.value = false;
       x.value = withSpring(0, springs.standard);
-    }
+    };
+    if (onConfirm() === false) return release();
+    // A refusal can come back before `loading` ever renders, and then the effect
+    // below has nothing to react to: the thumb stayed at the far end, locked, and
+    // the driver could not board anyone (Android run 50090978118 #1).
+    setTimeout(() => { if (!busy.current) release(); }, 800);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onConfirm]);
 

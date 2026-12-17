@@ -328,6 +328,7 @@ describe('Concurrent wallet withdrawal contention', () => {
 
   const mockPaystack3 = {
     createTransferRecipient: jest.fn(),
+    resolvePayoutBankCode: jest.fn().mockResolvedValue({ bankCode: 'MTN', recipientType: 'mobile_money', accountNumber: '0240000001' }),
     initiateTransfer: jest.fn(),
   };
 
@@ -366,6 +367,7 @@ describe('Concurrent wallet withdrawal contention', () => {
       driversWhoPassedCheck++;
       return Promise.resolve({
         walletBalancePesewas: BALANCE,
+        payoutData: JSON.stringify({ type: 'momo', network: 'MTN', phone: '0240000001' }),
         payoutHold: false,
         name: 'Driver Race',
         phone: '+233240000099',
@@ -441,6 +443,7 @@ describe('Concurrent wallet withdrawal contention', () => {
     mockDriver3.findUnique.mockResolvedValue({
       // Always report sufficient balance — simulating the race window
       walletBalancePesewas: 10000,
+      payoutData: JSON.stringify({ type: 'momo', network: 'MTN', phone: '0240000001' }),
       payoutHold: false,
       name: 'Driver Race',
       phone: '+233240000099',

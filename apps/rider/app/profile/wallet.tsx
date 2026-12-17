@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from 'react';
 import { View, StyleSheet, TextInput, Pressable, Keyboard, RefreshControl } from 'react-native';
-import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -313,7 +312,7 @@ export default function WalletScreen() {
             />
           </View>
 
-          <KeyboardStickyView style={{ gap: 12 }}>
+          <View style={{ gap: 12 }}>
             <View style={styles.amountBox}>
               <Text style={styles.prefix}>GH₵</Text>
               <TextInput
@@ -328,7 +327,7 @@ export default function WalletScreen() {
               />
             </View>
             <Button label={amountOk ? `Top up ${formatGhs(amountPesewas)}` : 'Top up'} onPress={submit} loading={topUp.isPending} disabled={topUp.isPending || !amountOk || !phoneOk} />
-          </KeyboardStickyView>
+          </View>
         </View>
       </PanelSheet>
     </>

@@ -143,6 +143,10 @@ async function creditTopUp(driverId, reference, amountPesewas, { description } =
   });
 }
 
+function parsePayout(raw) {
+  try { return JSON.parse(raw); } catch { return null; }
+}
+
 async function withdraw(driverId, amountPesewas) {
   const safeAmount = assertPesewas(amountPesewas, 'withdrawal amount', { client: true });
   /**
@@ -177,7 +181,7 @@ async function withdraw(driverId, amountPesewas) {
   const driver = await prisma.$transaction(async (tx) => {
     const current = await tx.driver.findUnique({
       where: { id: driverId },
-      select: { walletBalancePesewas: true, name: true, phone: true, payoutHold: true, payoutHoldReason: true },
+      select: { walletBalancePesewas: true, name: true, phone: true, payoutHold: true, payoutHoldReason: true, payoutData: true },
     });
     if (!current) throw new NotFoundError('Driver');
 
@@ -201,6 +205,12 @@ async function withdraw(driverId, amountPesewas) {
         403,
         'PAYOUT_ON_HOLD',
       );
+    }
+
+    // No saved account = no cash out. This used to send the money to the sign-in
+    // phone number as MTN MoMo, whatever network it was on (run 50084653590 #11).
+    if (!parsePayout(current.payoutData)?.type) {
+      throw new AppError('Add your payout account first, then cash out.', 400, 'PAYOUT_ACCOUNT_REQUIRED');
     }
 
     const updated = await tx.driver.updateMany({
@@ -238,27 +248,16 @@ async function withdraw(driverId, amountPesewas) {
   // Recipient set-up failing means no transfer can exist — reverse at once.
   let recipientCode;
   try {
-    // Route to the driver's saved payout preference (bank or a specific MoMo
-    // network) instead of always defaulting to MTN via their phone number.
-    let payoutPref = null;
-    try {
-      const fresh = await prisma.driver.findUnique({ where: { id: driverId }, select: { payoutData: true } });
-      payoutPref = fresh?.payoutData ? JSON.parse(fresh.payoutData) : null;
-    } catch { /* malformed/missing payout data — fall back below */ }
-
-    let recipientParams = { name: driver.name, accountNumber: driver.phone };
-    if (payoutPref) {
-      const resolved = await paystack.resolvePayoutBankCode(payoutPref);
-      if (resolved) {
-        recipientParams = {
-          name: resolved.name || driver.name,
-          accountNumber: resolved.accountNumber,
-          bankCode: resolved.bankCode,
-          recipientType: resolved.recipientType,
-        };
-      }
-    }
-    recipientCode = (await paystack.createTransferRecipient(recipientParams)).data.recipient_code;
+    // Only ever to the account the driver saved. Anything that does not resolve
+    // throws, and the debit is reversed below.
+    const to = await paystack.resolvePayoutBankCode(parsePayout(driver.payoutData));
+    if (!to) throw new Error('Payout account did not resolve');
+    recipientCode = (await paystack.createTransferRecipient({
+      name: to.name || driver.name,
+      accountNumber: to.accountNumber,
+      bankCode: to.bankCode,
+      recipientType: to.recipientType,
+    })).data.recipient_code;
   } catch {
     await reverseWithdrawal(reference, 'Withdrawal reversal — payout account could not be set up');
     throw new AppError('Withdrawal failed. Your balance has been restored.', 502, 'WITHDRAWAL_FAILED');

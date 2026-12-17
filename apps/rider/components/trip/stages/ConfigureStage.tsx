@@ -4,12 +4,12 @@ import {
   StyleSheet,
   Pressable,
   BackHandler,
-  ScrollView,
   TextInput,
   useWindowDimensions,
   type LayoutChangeEvent,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInLeft, FadeInRight, FadeOut, Easing, LinearTransition, useAnimatedStyle, useDerivedValue, withTiming } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
@@ -627,7 +627,9 @@ const [doorstepInfo, setDoorstepInfo] = useState<{ offsetMeters: number; offRoad
         </View>
 
         <View style={styles.sheet} onLayout={(e) => { sheetMetrics.top.value = e.nativeEvent.layout.y; }}>
-        <ScrollView
+        {/* Keyboard-aware: the driver note is the last field, and it was typed blind. */}
+        <KeyboardAwareScrollView
+          bottomOffset={spacing.lg}
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -970,7 +972,7 @@ const [doorstepInfo, setDoorstepInfo] = useState<{ offsetMeters: number; offRoad
               </View>
             </Cascade></Animated.View>
           )}
-        </ScrollView>
+        </KeyboardAwareScrollView>
 
         <View style={[styles.footer, { paddingBottom: (insets.bottom || spacing.md) + spacing.md }]}>
           {/* How this ride is paid, said where the price is committed. On-demand

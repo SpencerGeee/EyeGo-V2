@@ -2,10 +2,9 @@ import React, { useState, useMemo, useCallback } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { formatGhs, pesewasFromCedis, describeError, dayMonth, clockTime } from '@eyego/utils';
 import { View, StyleSheet, Pressable, TextInput, Keyboard, Alert, RefreshControl } from 'react-native';
-import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { driverApi, MOMO_NETWORKS, type MomoNetwork } from '@eyego/api';
+import { apiClient, driverApi, MOMO_NETWORKS, type MomoNetwork } from '@eyego/api';
 import { usePlatformConfig } from '../../hooks/usePlatformConfig';
 import { fonts, fontSizes, spacing, radii } from '@eyego/config';
 import {
@@ -202,6 +201,13 @@ export default function EarningsScreen() {
 
   const balance: number = meData?.walletBalancePesewas ?? 0;
 
+  // True only once the server has said there is none; it refuses either way.
+  const { data: payoutMissing } = useQuery({
+    queryKey: ['payout-account'],
+    queryFn: () => apiClient.get('/driver/wallet/payout-account'),
+    select: (r) => !(r.data as any)?.data?.type,
+  });
+
   const handleWithdraw = () => {
     const amountPesewas = pesewasFromCedis(parseFloat(withdrawAmount));
     if (isNaN(amountPesewas) || amountPesewas <= 0) {
@@ -362,7 +368,14 @@ export default function EarningsScreen() {
                   label="Cash out"
                   size="sm"
                   variant="secondary"
-                  onPress={() => setSheetOpen(true)}
+                  onPress={() => {
+                    if (payoutMissing) {
+                      notify('Add your payout account first', 'Tell us where to send your money, then cash out.');
+                      goDeeper('/(profile)/payout-account');
+                      return;
+                    }
+                    setSheetOpen(true);
+                  }}
                   disabled={balance < MIN_WITHDRAWAL_PESEWAS}
                 />
               </View>
@@ -470,8 +483,8 @@ export default function EarningsScreen() {
         </ListSection>
       </Screen>
 
-      {/* Top-up sheet. KeyboardStickyView, not KeyboardAvoidingView — PanelSheet
-          renders in a Modal, which KeyboardAvoidingView never resizes. */}
+      {/* Top-up sheet. PanelSheet rises with the keyboard by itself: a sticky view
+          in it lifted the amount box a second time, clear out of the sheet. */}
       <PanelSheet
         visible={topUpOpen}
         // Dismissing takes the keyboard with it, or iOS leaves it up over nothing.
@@ -534,7 +547,7 @@ export default function EarningsScreen() {
             ))}
           </View>
 
-          <KeyboardStickyView style={styles.stickyGroup}>
+          <View style={styles.stickyGroup}>
             <View style={styles.amountInputWrapper}>
               <Text style={styles.ghsPrefix}>GH₵</Text>
               <TextInput
@@ -550,7 +563,7 @@ export default function EarningsScreen() {
               />
             </View>
             <Button label="Add money" onPress={handleTopUp} disabled={topUp.isPending} loading={topUp.isPending} />
-          </KeyboardStickyView>
+          </View>
         </View>
       </PanelSheet>
 
@@ -577,7 +590,7 @@ export default function EarningsScreen() {
           <Text variant="bodyMedium" color={colors.onSurfaceVariant} style={styles.sheetSub}>
             Available {formatGhs(balance)} · minimum {formatGhs(MIN_WITHDRAWAL_PESEWAS, { showDecimals: false })}
           </Text>
-          <KeyboardStickyView style={styles.stickyGroup}>
+          <View style={styles.stickyGroup}>
             <View style={styles.amountInputWrapper}>
               <Text style={styles.ghsPrefix}>GH₵</Text>
               <TextInput
@@ -603,7 +616,7 @@ export default function EarningsScreen() {
               disabled={!canWithdraw || withdraw.isPending}
               loading={withdraw.isPending}
             />
-          </KeyboardStickyView>
+          </View>
         </View>
       </PanelSheet>
     </>

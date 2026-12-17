@@ -52,7 +52,7 @@ process.env.APP_URL = process.env.APP_URL || 'https://eyego.app';
 jest.mock('../src/modules/payments/paystack.client', () => ({
   createTransferRecipient: jest.fn().mockResolvedValue({ data: { recipient_code: 'RCP_test' } }),
   initiateTransfer: jest.fn().mockResolvedValue({ data: { status: 'success' } }),
-  resolvePayoutBankCode: jest.fn().mockResolvedValue(null),
+  resolvePayoutBankCode: jest.fn().mockResolvedValue({ bankCode: 'MTN', recipientType: 'mobile_money', accountNumber: '0240000001' }),
 }));
 
 // Fire-and-forget side effects (push notifications, receipts, quests) must not

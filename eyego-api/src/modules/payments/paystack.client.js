@@ -158,9 +158,7 @@ async function verifyTransfer(reference) {
   return data;
 }
 
-async function createTransferRecipient({ name, accountNumber, bankCode = '057', recipientType = 'mobile_money' }) {
-  // 057 = MTN Ghana MoMo bank code (default, preserved for backward compatibility
-  // with callers that don't resolve a real payout account).
+async function createTransferRecipient({ name, accountNumber, bankCode, recipientType }) {
   const { data } = await paystackHttp.post('/transferrecipient', {
     type: recipientType,
     name,
@@ -251,7 +249,7 @@ async function resolvePayoutBankCode(payoutData) {
     return { bankCode: match.code, recipientType: 'ghipss', accountNumber: payoutData.accountNumber, name: payoutData.accountName };
   }
 
-  return null; // no saved preference — caller falls back to default MTN-via-phone behavior
+  return null; // unknown account type — the caller refuses the cash out
 }
 
 module.exports = {

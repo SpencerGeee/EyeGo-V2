@@ -207,6 +207,7 @@ describe('Concurrent wallet withdrawal — resource contention', () => {
     };
     mockPaystack = {
       createTransferRecipient: jest.fn(),
+    resolvePayoutBankCode: jest.fn().mockResolvedValue({ bankCode: 'MTN', recipientType: 'mobile_money', accountNumber: '0240000001' }),
       initiateTransfer: jest.fn(),
     };
 
@@ -239,6 +240,7 @@ describe('Concurrent wallet withdrawal — resource contention', () => {
     // findUnique always shows sufficient balance — simulating the race window
     mockDriver.findUnique.mockResolvedValue({
       walletBalancePesewas: BALANCE,
+      payoutData: JSON.stringify({ type: 'momo', network: 'MTN', phone: '0240000001' }),
       name: 'Driver Race',
       phone: '+233240000099',
       payoutHold: false,
@@ -283,6 +285,7 @@ describe('Concurrent wallet withdrawal — resource contention', () => {
     mockPrisma.$transaction.mockImplementation((cb) => cb(mockPrisma));
     mockDriver.findUnique.mockResolvedValue({
       walletBalancePesewas: 50,
+      payoutData: JSON.stringify({ type: 'momo', network: 'MTN', phone: '0240000001' }),
       name: 'Driver Low',
       phone: '+233240000099',
       payoutHold: false,
@@ -305,6 +308,7 @@ describe('Concurrent wallet withdrawal — resource contention', () => {
     mockPrisma.$transaction.mockImplementation((cb) => cb(mockPrisma));
     mockDriver.findUnique.mockResolvedValue({
       walletBalancePesewas: 200,
+      payoutData: JSON.stringify({ type: 'momo', network: 'MTN', phone: '0240000001' }),
       name: 'Driver Recover',
       phone: '+233240000099',
       payoutHold: false,
