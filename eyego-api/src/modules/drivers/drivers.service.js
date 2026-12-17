@@ -2535,12 +2535,13 @@ async function cancelTrip(driverId, tripId, { reason, note } = {}) {
       where: { tripId, ...livePassengerWhere() },
     });
 
+    // Only the reason and the refund label here. The transition below ends the
+    // seats: it reads who was BOARDED to hand back cash commission, and ending
+    // them first left the driver charged for a trip that never ran (50058627301 #6).
     for (const booking of bookingsToCancel) {
       await tx.booking.update({
         where: { id: booking.id },
         data: {
-          status: 'CANCELLED',
-          seatNumber: null,
           cancelledAt: new Date(),
           cancellationReason: reason || 'DRIVER_CANCELLED',
         },

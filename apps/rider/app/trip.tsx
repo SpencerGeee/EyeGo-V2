@@ -304,7 +304,7 @@ export default function TripScreen() {
      */
     tripId?: string;
     /** A destination chosen elsewhere (Browse) — applied after the re-seed. */
-    destName?: string; destAddress?: string; destLat?: string; destLng?: string;
+    destName?: string; destAddress?: string; destLat?: string; destLng?: string; seats?: string;
   }>();
   const stage = useTripFlow((s) => s.stage);
   const seed = useTripFlow((s) => s.seed);
@@ -376,6 +376,14 @@ export default function TripScreen() {
         : tierParam === 'ECONOMY' || tierParam === 'ECO'
         ? 'ECO'
         : null;
+    // A NEW BOOKING STARTS CLEAN. An abandoned one left Doorstep, Heavy load, the
+    // note and an 8-seat party in the store, and the next ride was priced with
+    // them unseen (Android run 50058455723 #11).
+    if (seeded === 'search' || seeded === 'configure') {
+      const ride = useRideStore.getState();
+      ride.setRideOptions({ doorstepPickup: null, heavyLoad: false, pickupNote: '' });
+      ride.setRequestSeats(Math.min(MAX_SEATS_PER_BOOKING, Math.max(1, Number(params.seats) || 1)), true);
+    }
     if (seededTier) useRideStore.getState().setRideOptions({ rideTier: seededTier });
     /**
      * A GROUP RIDE STARTS AT TWO.

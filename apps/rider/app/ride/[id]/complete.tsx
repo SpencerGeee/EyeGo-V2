@@ -235,15 +235,10 @@ export default function TripCompleteScreen() {
     if (from?.lat == null || from?.lng == null) return null;
     const product = (snapshot as any)?.route ? 'seat' : fareSeatCount >= MAX_SEATS_PER_BOOKING ? 'bus' : 'ride';
     const name = encodeURIComponent(String(from.address ?? 'Where you started').split(',')[0]);
-    return `/trip?stage=search&product=${product}&destLat=${from.lat}&destLng=${from.lng}&destName=${name}` as Href;
+    return `/trip?stage=search&product=${product}&destLat=${from.lat}&destLng=${from.lng}&destName=${name}&seats=${fareSeatCount}` as Href; // same party size
   }, [snapshot, fareSeatCount]);
   const bookReturn = () => {
     if (!returnHref) return;
-    // The same party size the other way.
-    if (fareSeatCount > 1) {
-      const ride = useRideStore.getState();
-      ride.setRequestSeats(Math.min(MAX_SEATS_PER_BOOKING, fareSeatCount), ride.requestCoverAll);
-    }
     goDeeper(returnHref);
   };
   const farePerSeat = fareBreakdown?.perSeatPesewas ?? (snapshot as any)?.fare?.perSeatPesewas ?? null;

@@ -193,6 +193,16 @@ export default function HomeScreen() {
     }
   }, [activeTripData, tripLive, openLiveTrip]);
 
+  // The "busy" verdict was about the trip that just ended. Keeping it told a
+  // driver who had cancelled that they still had an unfinished trip, until the
+  // next heartbeat (Android run 50058627301 #5). That beat restores the truth.
+  const onATrip = !!(activeTripId || activeTripData);
+  useEffect(() => {
+    if (onATrip) return;
+    const { dispatchStatus: s, setDispatchStatus } = useDriverStore.getState();
+    if (String(s?.reason ?? '').startsWith('BUSY')) setDispatchStatus({ dispatchable: true, reason: null });
+  }, [onATrip]);
+
   // A tapped row that has since left the board (taken, cancelled, expired)
   // must not stay focused, or the next open of the sheet shows a ghost.
   useEffect(() => {

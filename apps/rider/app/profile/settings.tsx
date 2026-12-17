@@ -80,7 +80,7 @@ export default function SettingsScreen() {
 
       <ListSection title="Ride preferences" footer="Your driver sees these when they get your request.">
         <ListRow icon="volume-mute-outline" title="Quiet ride" subtitle="Little or no conversation" checked={!!ride.quiet} onPress={() => toggleRide('quiet')} right={rideSwitch('quiet', 'Quiet ride')} />
-        <ListRow icon="snow-outline" title="Air conditioning on" checked={!!ride.ac} onPress={() => toggleRide('ac')} right={rideSwitch('ac', 'Air conditioning on')} />
+        <ListRow icon="snow-outline" title="Air conditioning" checked={!!ride.ac} onPress={() => toggleRide('ac')} right={rideSwitch('ac', 'Air conditioning on')} />
         <ListRow icon="briefcase-outline" title="Help with luggage" checked={!!ride.luggage} onPress={() => toggleRide('luggage')} right={rideSwitch('luggage', 'Help with luggage')} />
       </ListSection>
 

@@ -221,7 +221,8 @@ function Row({
         </View>
         <Text style={styles.meta} numberOfLines={2}>
           {when}
-          {option.dropoff ? ` · Arrive ${option.dropoff}` : ''}
+          {/* No pickup wait known, no arrival time: it promised to beat a bus 14 min away. */}
+          {option.dropoff && option.etaMin != null ? ` · Arrive ${option.dropoff}` : ''}
         </Text>
       </View>
       <Text style={[styles.price, option.price == null && { color: colors.onSurfaceVariant }]} numberOfLines={1}>
