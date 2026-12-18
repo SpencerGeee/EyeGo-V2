@@ -1008,6 +1008,8 @@ export default function RootLayout() {
           {/* Global foreground push notification banner */}
           {inAppBanner && (
             <View
+              // Nothing on it to press, and it sits over the Back button.
+              pointerEvents="none"
               style={{
                 position: 'absolute',
                 top: insets.top + 8,
