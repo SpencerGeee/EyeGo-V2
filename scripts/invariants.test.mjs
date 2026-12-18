@@ -254,3 +254,8 @@ test('installed expo-location keeps a watch alive through kCLErrorLocationUnknow
       `${app}: expo-location unpatched; run node scripts/patch-expo-location.js (postinstall)`);
   }
 });
+
+test('the iOS overlay window never hides the app from VoiceOver', () => {
+  const src = readFileSync(fileURLToPath(new URL('../packages/ui/src/notify/OverlayPortal.tsx', import.meta.url)), 'utf8');
+  assert.match(src, /<FullWindowOverlay unstable_accessibilityContainerViewIsModal=\{false\}>/);
+});

@@ -57,7 +57,10 @@ export function OverlayPortal({ children }: { children: React.ReactNode }) {
   // Required lazily: on a platform or a build where react-native-screens has
   // not registered the native component, falling back to the plain layer is
   // strictly better than crashing the root layout of both apps.
-  let FullWindowOverlay: React.ComponentType<{ children?: React.ReactNode }> | null = null;
+  let FullWindowOverlay: React.ComponentType<{
+    children?: React.ReactNode;
+    unstable_accessibilityContainerViewIsModal?: boolean;
+  }> | null = null;
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     FullWindowOverlay = require('react-native-screens').FullWindowOverlay ?? null;
@@ -74,7 +77,9 @@ export function OverlayPortal({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <FullWindowOverlay>
+    // This window is always up and usually empty. Modal is its default, and that
+    // hid the WHOLE app from VoiceOver (found by the iPhone runs, 50294615330).
+    <FullWindowOverlay unstable_accessibilityContainerViewIsModal={false}>
       {/*
         The overlay window has no intrinsic size, so its content must be given
         one explicitly — an absoluteFill inside it resolves against nothing and
