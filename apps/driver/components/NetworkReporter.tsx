@@ -29,6 +29,8 @@ export function NetworkReporter() {
 
   useEffect(() => {
     let cancelled = false;
+    // Signal is back: send what is waiting now, not at the next 60 s tick.
+    if (!isOffline) void offlineQueue.flushQueue();
 
     // Read at the moment the state flips, not polled: the banner only needs to
     // be right when it appears and when it leaves, and a timer reading

@@ -19,7 +19,7 @@
     "build:packages": "yarn workspaces run build",
     "doctor": "npx react-doctor@latest",
     "test:maps": "node --experimental-strip-types --test \"packages/maps/src/__tests__/*.test.ts\"",
-    "test:invariants": "node --test scripts/invariants.test.mjs",
+    "test:invariants": "node --test scripts/invariants.test.mjs scripts/offline-queue.test.mjs",
     "test": "yarn test:maps && yarn test:invariants",
     "e2e": "node scripts/e2e/run-all.mjs",
     "e2e:wallet": "node scripts/e2e/wallet-commission.mjs",

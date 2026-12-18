@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { hasCoords } from '@eyego/utils';
 import { safetyShareMessage } from '../../../utils/safety';
+import { offlineQueue } from '../../../utils/offlineQueue';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 // `Pressable` from @eyego/ui, never react-native — NativeWind's interop runtime
 // drops the `({ pressed }) => style` function form on RN's Pressable, which
@@ -124,6 +125,16 @@ export default function SOSScreen() {
         }
       });
   }, []);
+  // The queued alert went out: say so.
+  useEffect(() => {
+    if (!alertQueued) return;
+    return offlineQueue.onSent((action) => {
+      if (action.type !== 'SOS' || action.data?.tripId !== id) return;
+      setAlertQueued(false);
+      setAlertSent(true);
+    });
+  }, [alertQueued, id]);
+
   // Ref keeps the latest location for the stream interval (avoids stale closure over `initial`)
   const locationRef = useRef<Location.LocationObject | null>(null);
 
@@ -288,7 +299,6 @@ export default function SOSScreen() {
           // Enqueue critical action for background/offline sync! Once: pressing
           // again tries the network again, not a second queued alert.
           if (!alertQueued) try {
-            const { offlineQueue } = require('../../../utils/offlineQueue');
             await offlineQueue.enqueue('SOS', `/trips/${id}/emergency`, 'POST', sosData);
           } catch (queueErr) {
             console.error('[SOS] Failed to enqueue offline sync:', queueErr);

@@ -67,8 +67,8 @@ export const offlineQueue = {
       const queue: QueuedAction[] = JSON.parse(stored);
       if (queue.length === 0) return;
 
-      // Atomic read-and-clear so parallel flushes don't process the same items
-      await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify([]));
+      // Items stay stored until they are settled: clearing first lost an SOS
+      // when the app was killed mid-send. `_flushing` keeps flushes from overlapping.
 
       const remaining: QueuedAction[] = [];
 
@@ -93,7 +93,8 @@ export const offlineQueue = {
           }
           // Network errors / 5xx get retried
           action.retries += 1;
-          if (action.retries < 5) {
+          // An SOS is never given up on: no signal for five tries used to drop it.
+          if (action.type === 'SOS' || action.retries < 5) {
             remaining.push(action);
           } else {
             console.warn(`[OfflineQueue] Action ${action.id} exceeded max retries. Discarding.`);
@@ -101,9 +102,14 @@ export const offlineQueue = {
         }
       }
 
-      // Append retries back — don't overwrite newly enqueued items
-      const currentRemaining = JSON.parse(await AsyncStorage.getItem(QUEUE_KEY) || '[]');
-      await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify([...currentRemaining, ...remaining]));
+      // Drop what was settled, keep retries, and keep anything queued meanwhile.
+      // A retry that `replaceSameType` removed in the meantime stays removed.
+      const settled = new Set(queue.map((a) => a.id));
+      const now: QueuedAction[] = JSON.parse((await AsyncStorage.getItem(QUEUE_KEY)) || '[]');
+      await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify([
+        ...remaining.filter((r) => now.some((a) => a.id === r.id)),
+        ...now.filter((a) => !settled.has(a.id)),
+      ]));
     } catch (e) {
       console.error('[OfflineQueue] Failed to flush queue', e);
     } finally {
