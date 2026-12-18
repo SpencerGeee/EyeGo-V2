@@ -46,3 +46,24 @@ for (const app of ['rider', 'driver']) {
     assert.deepEqual(left(store), []);
   });
 }
+
+// packages/ui notice.ts: the one place the apps say "You're offline".
+test('the offline notice comes back after another message, and never claims an action was sent', () => {
+  const src = readFileSync(new URL('../packages/ui/src/notify/notice.ts', import.meta.url), 'utf8');
+  const { outputText } = ts.transpileModule(src, { compilerOptions: { module: 'commonjs', target: 'es2020' } });
+  const n = {};
+  new Function('exports', 'require', outputText)(n, () => ({ Platform: { OS: 'ios' } }));
+
+  n.reportNetwork({ offline: true, pending: 0 });
+  assert.match(n.currentNotice().message, /offline/);
+  n.notifySuccess('Saved');
+  assert.equal(n.currentNotice().message, 'Saved');
+  n.dismissNotice();
+  assert.match(n.currentNotice().message, /offline/);
+
+  n.reportNetwork({ offline: false, pending: 1 });
+  assert.equal(n.currentNotice().message, 'Back online. Sending 1 action.');
+  n.dismissNotice();
+  assert.equal(n.currentNotice(), null);
+  n.__resetNotices();
+});

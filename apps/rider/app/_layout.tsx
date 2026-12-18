@@ -8,13 +8,6 @@ import { ThemeProvider, DarkTheme, type Theme } from '@react-navigation/native';
 import { SplashAnimation } from '../components/SplashAnimation';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, View, AppState } from 'react-native';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
-import { springs } from '@eyego/config';
 import { HeroBusProvider, minibus } from '@eyego/maps';
 import { useDepthMotion } from '@eyego/ui';
 
@@ -43,8 +36,7 @@ import { configureApiClient, configureSocket, refreshSocketAuth, setApiBaseUrl, 
 import { getStoredApiUrl } from '../stores/api.store';
 import { useTripStore } from '../stores/trip.store';
 import { useColors } from '../utils/useColors';
-import { Text, ColorsProvider, AppBackground, AmbientRotationProvider, MorphProvider, FrameHealthBadge, enableSmoothNavigation, SmoothNavigationProvider, smoothScreenLayout , NoticeHost, OverlayPortal, OfflineBanner, installFatalGuard } from '@eyego/ui';
-import { Ionicons } from '@expo/vector-icons';
+import { Text, ColorsProvider, AppBackground, AmbientRotationProvider, MorphProvider, FrameHealthBadge, enableSmoothNavigation, SmoothNavigationProvider, smoothScreenLayout , NoticeHost, OverlayPortal, installFatalGuard } from '@eyego/ui';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ReleaseGateHost } from '../components/ReleaseGateHost';
 import { initSentry, captureException, setUser as setSentryUser } from '../lib/sentry';
@@ -268,7 +260,6 @@ export default function RootLayout() {
   const insets = useSafeAreaInsets();
 
   const [splashDone, setSplashDone] = useState(false);
-  const [isOffline, setIsOffline] = useState(false);
 
   // Low Power Mode is deliberately NOT wired to the performance tier any more.
   // Forcing 'low' here killed the shader background, glow borders, glass blur
@@ -284,20 +275,6 @@ export default function RootLayout() {
   const isOpaqueDetail = segments.length >= 3;
   // The hero bus flies only where depth is affordable (see motion/depth).
   const heroMotion = useDepthMotion();
-  /**
-   * Offline banner, on Reanimated like everything else that moves in this app.
-   *
-   * It arrives on a spring and leaves on a timing curve: losing connectivity is
-   * an event the rider should feel, regaining it should just clear. `springs` is
-   * the shared token set, so this banner and the sheets it appears over move to
-   * the same physics — see packages/config/src/motion.ts.
-   */
-  const offlineProgress = useSharedValue(0);
-  const offlineBannerStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: -60 + offlineProgress.value * 60 }],
-    opacity: offlineProgress.value,
-  }));
-
   const [inAppBanner, setInAppBanner] = useState<{ title: string; body: string } | null>(null);
   const bannerTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -311,14 +288,10 @@ export default function RootLayout() {
     const unsub = NetInfo.addEventListener((state) => {
       const offline = !(state.isConnected ?? true);
       globalIsOffline = offline;
-      setIsOffline(offline);
-      offlineProgress.value = offline
-        ? withSpring(1, springs.standard)
-        : withTiming(0, { duration: 220 });
     });
     globalNetInfoUnsubscribe = unsub;
     return () => { unsub(); globalNetInfoUnsubscribe = null; };
-  }, [offlineProgress]);
+  }, []);
 
   const [fontsLoaded] = useFonts({
     Geist_300Light,
@@ -991,63 +964,6 @@ export default function RootLayout() {
           </Stack>
           </HeroBusProvider>
           </MorphProvider>
-          {/* Connectivity banner — slides down from top when offline */}
-          <Animated.View
-            style={[
-              {
-                position: 'absolute',
-                top: 54,
-                left: 16,
-                right: 16,
-                zIndex: 100,
-              },
-              offlineBannerStyle,
-            ]}
-            pointerEvents={isOffline ? 'auto' : 'none'}
-          >
-            <View
-              style={{
-                backgroundColor: '#EF4444',
-                borderRadius: 12,
-                paddingHorizontal: 16,
-                paddingVertical: 10,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 8,
-                shadowColor: '#EF4444',
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.3,
-                shadowRadius: 8,
-                elevation: 6,
-              }}
-            >
-              <Ionicons name="cloud-offline-outline" size={16} color="#fff" />
-              <View style={{ flex: 1 }}>
-                <Text
-                  style={{
-                    fontFamily: 'Geist_600SemiBold',
-                    fontSize: 12,
-                    lineHeight: Math.round(12 * 1.3),
-                    color: '#fff',
-                    letterSpacing: 0.5,
-                  }}
-                >
-                  No internet connection
-                </Text>
-                <Text
-                  style={{
-                    fontFamily: 'Geist_400Regular',
-                    fontSize: 11,
-                    lineHeight: Math.round(11 * 1.3),
-                    color: 'rgba(255,255,255,0.8)',
-                    marginTop: 2,
-                  }}
-                >
-                  Some features may be unavailable
-                </Text>
-              </View>
-            </View>
-          </Animated.View>
           {/*
             AFTER THE STACK IS NOT THE SAME AS ABOVE THE STACK — see
             OverlayPortal. On iOS a native `presentation: 'modal'` screen (this
@@ -1128,10 +1044,6 @@ export default function RootLayout() {
     </ColorsProvider>
     {/* Above everything, opaque, and lifted only when its own animation is
         done — by which point the tree above has finished mounting. */}
-    {/* One instance, above everything: a persistent CONDITION, not a toast.
-        Pairs with QueryBoundary, which uses the same signal so a failure says
-        "You're offline" instead of blaming the server. */}
-    <OfflineBanner offline={isOffline} />
     {!splashDone && <SplashAnimation onComplete={() => setSplashDone(true)} />}
     </>
   );

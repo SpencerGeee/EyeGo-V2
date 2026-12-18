@@ -98,6 +98,13 @@ function emit() {
   }
 }
 
+/** Empty the slot. Still offline? Then that is what it says again. */
+function clear() {
+  current = null;
+  if (offline) showOfflineNotice();
+  else emit();
+}
+
 function put(notice: Notice) {
   if (timer) {
     clearTimeout(timer);
@@ -109,10 +116,7 @@ function put(notice: Notice) {
     timer = setTimeout(() => {
       // Only retire it if it is still the one on screen — a newer notice that
       // arrived in the meantime owns the slot and its own timer.
-      if (current?.id === notice.id) {
-        current = null;
-        emit();
-      }
+      if (current?.id === notice.id) clear();
     }, notice.duration);
   }
 }
@@ -173,8 +177,7 @@ export function dismissNotice(): void {
     clearTimeout(timer);
     timer = null;
   }
-  current = null;
-  emit();
+  clear();
 }
 
 export function subscribeNotices(fn: Listener): () => void {
@@ -248,12 +251,13 @@ export function reportNetwork({ offline: isOffline, pending }: { offline: boolea
      * whether the cancel they queued actually went through. Silence after a
      * failure reads as the failure standing.
      */
-    const sent = pendingWrites;
+    // Only starting to send here, so it must not claim they were sent.
+    const queued = pendingWrites;
     if (current?.isNetwork) dismissNotice();
     notify(
       null,
-      sent > 0
-        ? `Back online. ${sent} ${sent === 1 ? 'action' : 'actions'} sent.`
+      queued > 0
+        ? `Back online. Sending ${queued} ${queued === 1 ? 'action' : 'actions'}.`
         : 'Back online.',
       { tone: 'success', duration: 2600 },
     );

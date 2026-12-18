@@ -28,8 +28,6 @@ export { EmptyState } from './EmptyState';
 export { Screen, ScreenHeader, LargeTitle, ListSection, ListRow, SkeletonRows } from './page/Page';
 export type { ScreenProps, ScreenHeaderProps, ListSectionProps, ListRowProps } from './page/Page';
 export { QueryBoundary } from './QueryBoundary';
-export { OfflineBanner } from './OfflineBanner';
-export type { OfflineBannerProps } from './OfflineBanner';
 export type { QueryBoundaryProps } from './QueryBoundary';
 export { AnnouncementBanner } from './AnnouncementBanner';
 export type { AnnouncementBannerProps, AnnouncementLevel } from './AnnouncementBanner';

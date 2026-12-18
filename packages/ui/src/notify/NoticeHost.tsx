@@ -175,7 +175,8 @@ export function NoticeHost() {
   const accent = toneColor(notice.tone, colors, isNetwork);
 
   return (
-    <View style={[styles.container, { top: insets.top + 8 }]} pointerEvents="box-none">
+    // The offline notice stays up over the header, so taps go through to Back.
+    <View style={[styles.container, { top: insets.top + 8 }]} pointerEvents={isNetwork ? 'none' : 'box-none'}>
       <GestureDetector gesture={pan}>
         <Animated.View
           style={[styles.card, { borderColor: withOpacity(accent, 0.3) }, cardStyle]}
