@@ -18,4 +18,12 @@ config.resolver.nodeModulesPaths = [
 
 config.resolver.disableHierarchicalLookup = false;
 
+// Unsigned simulator test builds have no Keychain (scripts/sim-secure-store.js).
+if (process.env.EXPO_PUBLIC_SIMULATOR_BUILD === '1') {
+  config.resolver.resolveRequest = (context, name, platform) =>
+    name === 'expo-secure-store'
+      ? { type: 'sourceFile', filePath: path.join(workspaceRoot, 'scripts/sim-secure-store.js') }
+      : context.resolveRequest(context, name, platform);
+}
+
 module.exports = withNativeWind(config, { input: './global.css' });
