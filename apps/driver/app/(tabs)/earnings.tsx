@@ -434,7 +434,7 @@ export default function EarningsScreen() {
           <ListSection
             title="Statement"
             footer={`${statement.totalTrips ?? 0} ${(statement.totalTrips ?? 0) === 1 ? 'trip' : 'trips'}${
-              (statement.totalTrips ?? 0) > 0 ? ` · ${formatGhs(statement.averagePerTripPesewas ?? 0)} average fare` : ''
+              (statement.totalTrips ?? 0) > 0 ? ` · ${formatGhs(statement.averagePerTripPesewas ?? 0)} earned per trip` : ''
             }. Cash outs are not deductions — they're your money moving.`}
           >
             <ListRow title="Fares" value={formatGhs(statement.totalEarningsPesewas ?? 0)} valueColor={colors.onSurface} />

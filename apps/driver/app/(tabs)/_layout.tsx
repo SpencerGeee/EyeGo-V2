@@ -104,7 +104,7 @@ function TabItem({ routeName, isFocused, onPress, colors, styles }: {
           color={isFocused ? colors.primary : colors.onSurfaceVariant}
         />
         {isFocused && (
-          <Text style={styles.tabLabel}>
+          <Text style={styles.tabLabel} numberOfLines={1}>
             {TAB_LABELS[routeName]}
           </Text>
         )}

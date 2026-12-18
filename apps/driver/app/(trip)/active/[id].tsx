@@ -196,6 +196,10 @@ const RAIL_STEPS: RailStep[] = STATUS_STEPS.slice(0, -1).map((key) => ({
 
 // ─── Main screen ─────────────────────────────────────────────────────────────
 
+/** Trips with a live SOS, so leaving and reopening the trip keeps the state.
+ *  ponytail: in memory; after an app kill SOS just offers to alert again. */
+const sosTrips = new Set<string>();
+
 export default function ActiveTripScreen() {
   // One emergency number for both apps, editable in the console without a
   // release. Falls back to Ghana’s unified line, so it is never empty even
@@ -225,7 +229,12 @@ export default function ActiveTripScreen() {
    *  why this is optimistic rather than read back from the server. */
   const [requestsPaused, setRequestsPaused] = useState(false);
   // Driver SOS live state; see showActiveSos (#22). Up here: hooks before any early return.
-  const [sosActive, setSosActive] = useState(false);
+  const [sosActive, setSosState] = useState(() => sosTrips.has(id));
+  const setSosActive = (on: boolean) => {
+    if (on) sosTrips.add(id);
+    else sosTrips.delete(id);
+    setSosState(on);
+  };
 
   /**
    * "VERIFY MY RIDE" — the driver's side.

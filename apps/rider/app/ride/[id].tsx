@@ -522,17 +522,18 @@ export default function RideDetailScreen() {
             </View>
             <HeroBusSlot id={`ride-${id}`} size={96} model={busModel} settleMs={380} />
           </View>
-          {/* Tier selector */}
+          {/* Tier selector. A locked trip has one tier and the heading names it; a
+              lone green chip read as a button and pushed Book off the screen. */}
+          {lockedTier ? null : (
           <MotiView
             from={{ opacity: 0, translateY: -6 }}
             animate={{ opacity: 1, translateY: 0 }}
             transition={{ type: 'spring', ...springs.snappy }}
             style={styles.tierRow}
           >
-            {/* Locked to the driver's tier -> one chip. Otherwise all three. */}
-            {(lockedTier ? [lockedTier] : RIDER_TIERS).map((key) => {
+            {RIDER_TIERS.map((key) => {
               const t = getTierTheme(colors, key);
-              const isActive = !!lockedTier || selectedTier === t.id;
+              const isActive = selectedTier === t.id;
               return (
                 <Pressable
                   key={t.id}
@@ -540,8 +541,7 @@ export default function RideDetailScreen() {
                     styles.tierChip,
                     isActive && { backgroundColor: t.accent, borderColor: t.accent },
                   ]}
-                  onPress={() => !lockedTier && setSelectedTier(t.id)}
-                  disabled={!!lockedTier}
+                  onPress={() => setSelectedTier(t.id)}
                  accessibilityRole="button">
                   <Ionicons
                     name={t.icon}
@@ -559,6 +559,7 @@ export default function RideDetailScreen() {
               );
             })}
           </MotiView>
+          )}
 
           {isLoading ? (
             <View style={{ gap: spacing.base }}>

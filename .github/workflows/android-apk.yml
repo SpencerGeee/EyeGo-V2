@@ -176,8 +176,9 @@ jobs:
           }
           build
           # Maven Central / Google Maven drop a POM now and then ("Could not parse POM",
-          # "Could not get resource"): 2 of 3 driver builds on 2026-12-14. One retry.
-          if [ $EXIT -ne 0 ] && grep -qE "Could not (resolve|parse POM|get resource)" /tmp/gradle.log; then
+          # "Could not get resource"): 2 of 3 driver builds on 2026-12-14. The NDK zip
+          # can arrive corrupt too (50173416706). One retry.
+          if [ $EXIT -ne 0 ] && grep -qE "Could not (resolve|parse POM|get resource)|Failed to install the following SDK components" /tmp/gradle.log; then
             echo "=== dependency download failed, retrying once ==="; sleep 30; build
           fi
           if [ $EXIT -ne 0 ]; then

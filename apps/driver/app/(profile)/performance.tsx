@@ -123,7 +123,7 @@ export default function PerformanceScreen() {
           <View style={styles.track}>
             <View style={[styles.fill, { width: `${Math.round(tierProgress * 100)}%` }]} />
           </View>
-          <Text style={styles.blockFoot}>{perf.completedTrips} completed trips</Text>
+          <Text style={styles.blockFoot}>{perf.completedTrips} completed {perf.completedTrips === 1 ? 'trip' : 'trips'}</Text>
         </View>
       ) : null}
 
